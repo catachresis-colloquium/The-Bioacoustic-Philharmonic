@@ -21,7 +21,7 @@
     # ──────────────────────────────────────────────────────────────────────
     # Primary application service
     # ──────────────────────────────────────────────────────────────────────
-    "the-bioacoustic-philharmonic": {
+    the-bioacoustic-philharmonic: {
       build: {
         context: "..",
         dockerfile: "build/container/Containerfile",
@@ -74,7 +74,7 @@
         "rokur-audit:/var/log/rokur",
       ],
       depends_on: {
-        "the-bioacoustic-philharmonic": {
+        the-bioacoustic-philharmonic: {
           condition: "service_healthy",
         },
       },
@@ -128,7 +128,7 @@
     },
   },
   volumes: {
-    "the-bioacoustic-philharmonic-data": null,
+    the-bioacoustic-philharmonic-data: null,
     rokur-audit: null,
   },
 }
