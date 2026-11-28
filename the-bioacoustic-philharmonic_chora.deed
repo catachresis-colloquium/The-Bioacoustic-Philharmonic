@@ -133,6 +133,52 @@
     :coordination standards
     (related :name "rsr-template-repo" :relationship minted-from :notes "the template this repo was minted from by just repo-init"))
   ; <<< repo-identity
+  ; variant — provenance contract (ADR-0002 shape; ADR-0003 use).
+  ; Records what this repo was minted from, for re-templating tooling and the
+  ; drift gate (scripts/check-variant-drift.sh). A repo minted by
+  ; `just repo-init` also carries (mint-answers) and (provenance
+  ; :template-commit), which let the gate replay the mint exactly. This repo was
+  ; minted by replicating repo-init's substitution table by hand (the toolchain
+  ; could not be installed in that session), so the parent commit was never
+  ; resolved and the values it would have auto-derived are recorded as
+  ; UNASSIGNED rather than guessed.
+  (variant
+    :project "the-bioacoustic-philharmonic"
+    :schema-version "0.1.0"
+    :last-updated "2026-11-28"
+    :parent "hyperpolymath/rsr-template-repo"
+    ; template tip at mint — resolve and record it before the first template
+    ; upgrade: git ls-remote https://github.com/hyperpolymath/rsr-template-repo.git HEAD
+    :parent-pin "UNASSIGNED"
+    :role "minted-repo"
+    :stack "website"
+    :direction "generated-from-core"
+    (normalise :rules "action-pins self-name")
+    (paths
+      :added ("affinescript/")
+      :removed ("archetypes/" "build/templates/")
+      :diverged ("the-bioacoustic-philharmonic_chora.deed" "README.adoc"
+                 "CLAUDE.md" "docs/status/ROADMAP.adoc"
+                 "docs/architecture/REPOSITORY-MAP.adoc" "www/public/")))
+  ; provenance — what this repo was minted FROM (the canon dimension), as
+  ; against (variant) above, which records the template dimension. The canon
+  ; pins are real and equal this repo's (canon) clause; the template pins are
+  ; UNASSIGNED for the reason given in (variant).
+  (provenance
+    :minted-at "2026-11-28"
+    :template-repo "hyperpolymath/rsr-template-repo"
+    :template-branch "UNASSIGNED"
+    :template-commit "UNASSIGNED"
+    :template-tree "UNASSIGNED"
+    :extra-branches ()
+    :canon-version "2.1.5"
+    :criteria-sha256 "6a5aa8857bd0d0d58ef48827938ca17c251b6b854dacf59d306388d61694d82a"
+    :gates-sha256 "5c510bba025be718deebb12d0333bfe7db2da43c66578b728b1a334df65290b1"
+    :archetype ""
+    ; which minting path actually ran (#201/#203 needed this signal)
+    :minted-by "manual (repo-init substitution table replicated)"
+    :mint-mode "non-interactive"
+    (substitutions :rendered 34 :unassigned ()))
   ; Documents that other documents link to by identifier, not by path.
   ; Template-level convention awaiting canonisation in metadatastician/standards
   ; (the grammar admits any clause, so it parses today). A page that can move or
@@ -1093,10 +1139,11 @@
     :version "1.0.0"
     :spec "rsr-criteria-v2"
     :declares-against "2.1.1-draft"
-    ; Role in the estate pipeline: standards (canon) -> rsr-template-repo (spine)
-    ; -> THIS (minted repo). A minted repo carries only the modules it declares;
-    ; see [carrier] in the canon gates table (spine-only exemption).
-    :role "minted-repo"
+    ; No :role. The canon knows two roles here ("spine" and "canon"), and this
+    ; repo is neither: it was minted from the template, which (variant :role
+    ; "minted-repo") records. An unknown role buys no carrier exemption, so
+    ; claiming one would only assert something no reader believes. Every module
+    ; in this tree is declared below, which is what the exemption exists to avoid.
     ; Effective capability set (direct declaration; no preset shorthand used).
     ; The Zig FFI and Idris2 ABI scaffolding (src/interface/) is retained as the
     ; estate-standard seam foundation; the application itself is a browser UI

@@ -33,21 +33,21 @@ const host = {
   // Web Audio: the 10-band biquad chain (31 Hz–16 kHz), master compressor,
   // and the post-EQ recorder. Driven by the model's EqBand gains.
   audio: {
-    setEqGain(band, db) { /* TODO: biquad.gain.value = db */ return 0; },
-    setMaster(level) { /* TODO: masterGain.gain.value = level */ return 0; },
-    playNote(channel, freq, velocity) { /* TODO: oscillator + gain envelope */ return 0; },
+    setEqGain(band, db) { /* unwired: biquad.gain.value */ return 0; },
+    setMaster(level) { /* unwired: masterGain.gain.value */ return 0; },
+    playNote(channel, freq, velocity) { /* unwired: oscillator + gain envelope */ return 0; },
   },
   // Web MIDI: route each chair out on MIDI channels 1–16; accept hardware
   // input to play the orchestra live.
   midi: {
-    sendNote(channel, note, velocity) { /* TODO: midiOutput.send([0x90 | ch, note, vel]) */ return 0; },
-    connect() { /* TODO: navigator.requestMIDIAccess() */ return 0; },
+    sendNote(channel, note, velocity) { /* unwired: midiOutput.send([0x90 | ch, note, vel]) */ return 0; },
+    connect() { /* unwired: navigator.requestMIDIAccess() */ return 0; },
   },
   // Microphone / bio-sampler: capture a sample, trim it, onboard it as a
   // custom chair. Demo samples (dog bark, owl hoot) ship with the host.
   sampler: {
-    armMicrophone() { /* TODO: getUserMedia + preamp (pad, HPF, clip) */ return 0; },
-    captureSample() { /* TODO: record + trim */ return 0; },
+    armMicrophone() { /* unwired: getUserMedia + preamp (pad, HPF, clip) */ return 0; },
+    captureSample() { /* unwired: record + trim */ return 0; },
   },
 };
 
@@ -72,4 +72,7 @@ async function main() {
   console.log("Host surface ready:", Object.keys(host).join(", "));
 }
 
-main();
+main().catch((err) => {
+  console.error(err);
+  process.exitCode = 1;
+});
