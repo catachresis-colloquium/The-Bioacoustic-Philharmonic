@@ -41,7 +41,7 @@ The descriptive family (working name *descriptiles*) describes what-is; the **co
 
 | File | Answers |
 |---|---|
-| `rsr-template-repo_chora.deed` | **CHORA**, the repo deed. Its header `:repo-uuid` is the repo's one id, and `(identity)` and `(lineage)` say what this repo IS; a `(clade)` clause, when present, records the repo's clade placements: identity facts about where it sits, never its id and never an edict. chora-registry is authoritative for them; this repo's validation checks only that a declared clade is one of the 12 shelves; `(meta)` the architecture axes; `(agentic)` *may I act now?*; `(ecosystem)` where it sits and what it is not; `(status)` and `(maturity)` where it is now. Read fields with `scripts/deed-field.sh`. |
+| `the-bioacoustic-philharmonic_chora.deed` | **CHORA**, the repo deed. Its header `:repo-uuid` is the repo's one id, and `(identity)` and `(lineage)` say what this repo IS; a `(clade)` clause, when present, records the repo's clade placements: identity facts about where it sits, never its id and never an edict. chora-registry is authoritative for them; this repo's validation checks only that a declared clade is one of the 12 shelves; `(meta)` the architecture axes; `(agentic)` *may I act now?*; `(ecosystem)` where it sits and what it is not; `(status)` and `(maturity)` where it is now. Read fields with `scripts/deed-field.sh`. |
 | `(anchor)` | *Semantic authority + golden path* — what downstream may extend-not-redefine; if a recognised-drift / re-anchor marker is present, it **supersedes** accumulated context — read it first. |
 | `(neurosym)` | *Meaning* of operations — proof obligations. |
 | `(playbook)` | *How* permitted actions run. |
@@ -116,16 +116,16 @@ and FRG letters, and ECHIDNA's `TrustLevel`, are different schemes.
 
 ---
 
-# This repo: `rsr-template-repo`
+# This repo: `the-bioacoustic-philharmonic`
 
-- **Identity** — chora id `#uuid"8e515699-3fb9-8785-8883-ef2a100c2e02"`; clade: rm (placement); born 2026-03-16; forge `hyperpolymath/rsr-template-repo`.
-- **IS** — Canonical RSR-compliant repository template: scaffolding (CI/CD, AI manifests, ABI/FFI standards, container ecosystem, governance) that new hyperpolymath projects are instantiated from.
-- **IS-NOT** — a project in its own right · Scaffoldia (the full-featured repo designer) · standards (the canon source this template operationalises)
-- **Where it sits** — pipeline position **foundation**; chain `standards → rsr-template-repo → (every estate repo)`; coordination = `standards`.
+- **Identity** — chora id `#uuid\"18c4b9d5-d7a9-88d1-8303-d8b0ee3fb553\"`; born 2026-11-28; forge `catachresis-colloquium/the-bioacoustic-philharmonic`.
+- **IS** — Browser-based bioacoustic orchestra studio: nine animal musicians conducted as an orchestra, with a 10-band EQ, 16-step sequencer, Web MIDI, live spectrogram and WAV export.
+- **IS-NOT** — a digital audio workstation · a sample library · a general-purpose audio engine
+- **Where it sits** — pipeline position **leaf**; chain `standards → rsr-template-repo → the-bioacoustic-philharmonic`; coordination = `standards`.
 - **Constraints here** (AGENTIC) — fail-closed; evidence-per-step; no-silent-skip; rerun-after-fix; release-claim-requires-hard-pass. Never: banned langs (above), secrets, state files in repo root, AGPL. Details: the deed's `(bot-directives (methodology) (coverage) (debt))` clauses.
 - **Golden path** (ANCHOR) — `just test && just quality` → Core tests pass; Quality gates pass; No unresolved critical security findings.
 - **Anchor override** (ANCHOR) — This repo's anchor forbids: Node.js, npm. The anchor overrides the estate policy above.
-- **State** — phase active; maturity production. Milestones and next actions: `docs/status/ROADMAP.adoc`.
+- **State** — phase incubating; maturity experimental. Milestones and next actions: `docs/status/ROADMAP.adoc`.
 
 <!-- ARRIVAL-PACK:END · provenance: DEED@225b58e607d9 ANCHOR@51194a4e21e8 · Manifesto@DRAFT-unratified · regenerate: `just claude-md` (k9 drift-detects; do not hand-edit above) -->
 
@@ -182,7 +182,7 @@ never written, and a `#u7` literal is illegal.
 - Grammars: `standards/1-formats/deed/spec/abnf/deed.abnf` (authoritative
   over the deed README, D308) and `standards/1-formats/k9/` for k9.
 - Descriptiles (anchor, meta, state, ecosystem, agentic, neurosym, playbook)
-  are clauses of `rsr-template-repo_chora.deed` (D312).
+  are clauses of `the-bioacoustic-philharmonic_chora.deed` (D312).
 - Contractiles (intend, must, trust, adjust, bust, dust) are k9 contracts in
   `.machine_readable/contractiles/<verb>/`. The deed attests to them
   (`:contractiles_required`, and a `(contractiles …)` clause per D312).

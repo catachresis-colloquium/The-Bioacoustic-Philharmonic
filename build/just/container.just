@@ -84,14 +84,14 @@ container-init:
     fi
 
     # Prompt for container-specific values
-    read -rp "Service name (e.g. my-api) [{{project}}]: " _SERVICE_NAME
-    SERVICE_NAME="${_SERVICE_NAME:-{{project}}}"
+    read -rp "Service name (e.g. my-api) [the_bioacoustic_philharmonic]: " _SERVICE_NAME
+    SERVICE_NAME="${_SERVICE_NAME:-the_bioacoustic_philharmonic}"
 
     read -rp "Primary port [8080]: " _PORT
     PORT="${_PORT:-8080}"
 
     # Image paths are lower case; an owner login may not be.
-    _OWNER="${OWNER:-{{OWNER}}}"; _OWNER="$(printf '%s' "$_OWNER" | tr '[:upper:]' '[:lower:]')"
+    _OWNER="${OWNER:-catachresis-colloquium}"; _OWNER="$(printf '%s' "$_OWNER" | tr '[:upper:]' '[:lower:]')"
     read -rp "Container registry [ghcr.io/${_OWNER}]: " _REGISTRY
     REGISTRY="${_REGISTRY:-ghcr.io/${_OWNER}}"
     bash scripts/format-container-kyaml.sh --check-values "$SERVICE_NAME" "$PORT" "$REGISTRY"
@@ -255,7 +255,7 @@ container-run *args:
     "$ENGINE" run --rm -it {{image}}:latest {{args}}
 
 # Container matrix: [build|run|push|shell|scan] x [registry] x [tag]
-container-matrix action="build" registry="ghcr.io/{{OWNER}}" tag="latest":
+container-matrix action="build" registry="ghcr.io/catachresis-colloquium" tag="latest":
     @echo "Container matrix: action={{action}} registry={{registry}} tag={{tag}}"
 
 # ── Narrowing / opt-out ──────────────────────────────────────────────────────
