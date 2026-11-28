@@ -1,0 +1,170 @@
+// SPDX-License-Identifier: MPL-2.0
+// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell <j.d.a.jewell@open.ac.uk>
+//
+// Host.affine — the host surface this application owns.
+//
+// The consumer on-ramp shape (hyperpolymath/affinescript,
+// examples/consumers/extension-boundary, issue #771): a consumer declares the
+// `extern fn`s it needs and the WASM backend emits one
+// `(import "env" "<name>")` per declaration. The host supplies them in the
+// import object — `../host/host.mjs` here. No compiler change is needed to add
+// one, and the guest never assumes anything the host has not promised.
+//
+// Two rules this surface follows:
+//
+//   1. INTEGERS ONLY CROSS THE BOUNDARY. There is no string, no Float and no
+//      object in any signature: floats arrive scaled by a power of ten
+//      (`*_centi`, `*_milli`), frequencies as whole Hz, and anything textual or
+//      structured stays host-side, reached by length and offset exactly as
+//      boundary.affine does it.
+//
+//   2. ERRORS DO NOT CROSS AS STRINGS. Every call returns 0 for success or a
+//      stable `BH_*` code. A non-zero code means the host refused or the
+//      browser denied it (no microphone permission, no Web MIDI, a suspended
+//      AudioContext), and the UI names the failure from that code alone.
+//
+// What the host actually implements today: nothing yet. Each function below is
+// declared and unwired — `host.mjs` returns 0 from every stub, so a call is a
+// no-op rather than a crash. The parity map in ../PORT-MAP.adoc records which
+// of these the HTML edition already does.
+
+module Host;
+
+// ── Status vocabulary ───────────────────────────────────────────────────────
+
+/// 0 is success; every other value is a failure whose meaning is fixed here.
+pub fn is_ok(status: Int) -> Bool {
+  status == 0
+}
+
+/// No such chair, band or export kind.
+pub const BH_NO_SUCH_TARGET: Int = -1;
+
+/// The browser denied or never granted the capability (mic, MIDI, audio).
+pub const BH_DENIED: Int = -2;
+
+/// The AudioContext or the recorder is not in a state that allows the call.
+pub const BH_NOT_READY: Int = -3;
+
+/// The host was asked for something outside the range it accepts (a band index
+/// past the ten, a gain past +18 dB, a step past fifteen).
+pub const BH_OUT_OF_RANGE: Int = -4;
+
+// ── Web Audio: the 10-band graphic EQ (tab 2) ───────────────────────────────
+// One peaking biquad per band, chained in series before the master gain, which
+// matches the HTML edition's `BiquadFilterNode` chain and its userData layout.
+
+/// Set band `band` (0..9) of the ten-band chain to `db_milli` millibels
+/// (+/-18000 = +/-18 dB). Returns 0 or `BH_OUT_OF_RANGE`.
+pub extern fn audio_set_eq_gain(band: Int, db_milli: Int) -> Int;
+
+/// Set the master gain, `level_milli` in thousandths (0..1000).
+pub extern fn audio_set_master(level_milli: Int) -> Int;
+
+/// Start the audio graph. Browsers require a user gesture before this
+/// succeeds; `BH_NOT_READY` means the gesture has not happened yet.
+pub extern fn audio_start() -> Int;
+
+/// Stop the graph and release the voices.
+pub extern fn audio_stop() -> Int;
+
+// ── The podium (tab 1) ──────────────────────────────────────────────────────
+// A cue is a note on a chair's channel; solo is the mixer move that follows it.
+
+/// Sound chair `channel` (1..9) at `freq_hz`, `velocity` 0..127.
+pub extern fn audio_note_on(channel: Int, freq_hz: Int, velocity: Int) -> Int;
+
+/// Release chair `channel`.
+pub extern fn audio_note_off(channel: Int) -> Int;
+
+/// Mute or unmute `channel` (1 = muted), the solo service of the mixer.
+pub extern fn audio_set_mute(channel: Int, muted: Int) -> Int;
+
+// ── The sequencer (tab 1) ───────────────────────────────────────────────────
+// Timing belongs to the host: a WASM guest cannot see a wall clock, and the
+// HTML edition schedules with `AudioContext.currentTime` plus a lookahead.
+// The guest asks for the next step; the host reports when it played.
+
+/// Arm the 16-step sequencer at `bpm` and `steps` (16). Returns 0.
+pub extern fn seq_start(bpm: Int, steps: Int) -> Int;
+
+/// Disarm the sequencer.
+pub extern fn seq_stop() -> Int;
+
+/// Index (0..15) of the step that starts next, or `BH_NOT_READY` when the
+/// sequencer is not armed. A successful answer is the guest's `Tick`.
+pub extern fn seq_next_step() -> Int;
+
+// ── Web MIDI (tab 4, Pro I/O) ───────────────────────────────────────────────
+
+/// Ask for MIDI access. `BH_DENIED` when the browser refuses or no port
+/// exists; `0` when at least one output is open.
+pub extern fn midi_request_access() -> Int;
+
+/// Send a note-on down the bridge: `channel` 1..16, `note` 0..127,
+/// `velocity` 0..127. The MIDI-out mirror of the podium.
+pub extern fn midi_send_note(channel: Int, note: Int, velocity: Int) -> Int;
+
+/// Byte length of the host-owned port name, for the panel that lists devices.
+pub extern fn midi_port_name_len() -> Int;
+
+/// Byte `offset` of the host-owned port name.
+pub extern fn midi_port_name_byte(offset: Int) -> Int;
+
+// ── Bio-sampler and preamp (tab 3) ──────────────────────────────────────────
+
+/// Open the microphone and route it through the preamp (pad, high-pass, clip).
+/// `BH_DENIED` when the permission is refused.
+pub extern fn sampler_arm() -> Int;
+
+/// Close the microphone.
+pub extern fn sampler_disarm() -> Int;
+
+/// The root-mean-square input level, in thousandths, for the meter.
+pub extern fn sampler_level_milli() -> Int;
+
+/// Record one buffer of up to `max_ms` milliseconds from the armed preamp.
+/// Returns the captured length in milliseconds, or a `BH_*` code.
+pub extern fn sampler_capture(max_ms: Int) -> Int;
+
+/// Play the captured buffer back through the master bus at `velocity` 0..127.
+pub extern fn sampler_play(velocity: Int) -> Int;
+
+/// Onboard the captured buffer as chair `channel` (a custom animal).
+pub extern fn sampler_assign_chair(channel: Int) -> Int;
+
+// ── Spectrogram and the bat detector (tab 4) ────────────────────────────────
+// The analysis runs host-side on an `AnalyserNode`; the guest draws from the
+// column the host hands back, so no float array crosses the boundary.
+
+/// Start the analyser at `fft_size` (a power of two; 2048 here).
+pub extern fn analyser_start(fft_size: Int) -> Int;
+
+/// Stop it.
+pub extern fn analyser_stop() -> Int;
+
+/// The dominant frequency of the most recent frame, in whole Hz.
+pub extern fn analyser_peak_hz() -> Int;
+
+/// Magnitude of bin `bin` in the most recent frame, in thousandths.
+pub extern fn analyser_bin_milli(bin: Int) -> Int;
+
+/// Number of bins in the most recent frame.
+pub extern fn analyser_bins() -> Int;
+
+/// Fold the display above 16 kHz back into hearing range — the bat detector.
+pub extern fn bat_detector(enabled: Int) -> Int;
+
+// ── Export (tab 4) ──────────────────────────────────────────────────────────
+// The HTML edition records the post-EQ bus and encodes in the page. Encoding
+// stays host-side; the guest only names which artifact to produce and where
+// the file should land is the browser's business (a download).
+
+/// Render and download a 16-bit PCM WAV of the recorded bus.
+pub extern fn export_wav() -> Int;
+
+/// Download the current sequence as a standard MIDI file.
+pub extern fn export_midi() -> Int;
+
+/// Download the spectrogram canvas as a PNG.
+pub extern fn export_png() -> Int;

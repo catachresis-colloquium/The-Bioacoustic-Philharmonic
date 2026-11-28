@@ -36,7 +36,10 @@ placeholders filled; placeholder gate green).
 * [x] Declare the `affinescript` and `web-ui` capabilities in the deed's
   `(rsr-profile)` clause
 * [ ] Port the studio edition to AffineScript, tracing from the HTML original
-  in `www/public/`
+  in `www/public/`. In progress: the model (nine chairs, ten bands), a message
+  per conductor action, the pure update, the single effect seam (`perform`),
+  29 host declarations and their stubs, and a four-tab skeleton view. Unbuilt —
+  see `affinescript/PORT-MAP.adoc` for what is carried and what is open.
 * [ ] Keep the HTML edition as the published reference until the rewrite
   reaches parity
 

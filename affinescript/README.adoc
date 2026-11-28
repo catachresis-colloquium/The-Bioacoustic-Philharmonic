@@ -26,7 +26,18 @@ preset: `affinescript` + `web-ui` capabilities, both declared in the deed's
 | `src/Philharmonic.affine`
 | The application: a TEA (The Elm Architecture) program — `Model`, `Msg`,
   `init`, `update`, `view`, `subscriptions`, `main`. The conductor's state
-  machine: chairs, EQ, sequencer, baton dynamics.
+  machine: chairs, EQ, sequencer, baton dynamics, and `perform`, the single
+  function that calls the host.
+
+| `src/Host.affine`
+| The host surface this application owns: the `extern fn` declarations for
+  Web Audio, the sequencer clock, Web MIDI, the sampler, the analyser and
+  export, plus the `BH_*` status vocabulary. Integers only, no strings across
+  the boundary.
+
+| `PORT-MAP.adoc`
+| Feature-by-feature trace from the HTML edition to the model, the message and
+  the host call, with an honest status for each.
 
 | `host/host.mjs`
 | The browser host. Loads the compiled WASM via `affinescript-tea`'s
@@ -95,8 +106,22 @@ parity.
 
 == Status
 
-Scaffold. The TEA state machine (`src/Philharmonic.affine`) and the host
-(`host/host.mjs`) are starting points — the audio engine, MIDI bridge and
-full view are the work that follows. Nothing here compiles yet in an
-environment without the AffineScript toolchain; `build.sh` fails loudly
-until a compiler is present.
+*Scaffold, unbuilt.* What exists:
+
+* the full model — nine chairs with their frequencies, ten EQ bands with their
+  own indices and gains in millibels, transport, dynamics, master, bat
+  detector, MIDI and sampler flags;
+* a message for every conductor action the HTML edition offers, a pure
+  `update` for each, and `perform` as the single effect seam;
+* the host surface in `src/Host.affine` — 29 `extern fn` declarations covering
+  audio, sequencer clock, MIDI, sampler, analyser and the three exports — and
+  matching stubs in `host/host.mjs`;
+* a four-tab skeleton view (podium, EQ, sampler, Pro I/O).
+
+What does not exist: anything compiled. The toolchain needs OCaml >= 4.14 with
+opam and dune, which the environment where this was written could not install;
+`build.sh` fails loudly and names the fix. The audio engine, the spectrogram
+drawing, the 16-step grid and slider decoding are `open` items, itemised in
+`PORT-MAP.adoc`. Expect the first real build to reconcile the small stdlib
+surface this code assumes (`tea_map`, `every`, `int_to_string`) with the
+actual prelude.
