@@ -61,10 +61,17 @@ None of these stop the published site; each stops a specific gate.
   recorded in this roadmap and in the PR that minted the repo, but the settings
   API refuses them (`metadata=read` on the integration token). Apply them in
   the repository About panel.
-* **`CI/gate` (estate verdict gate).** Fails closed by design: it needs a
-  profile at `profiles/ci-gate/catachresis-colloquium/the-bioacoustic-philharmonic.json`
-  in `hyperpolymath/proven-cicd-and-workflows`. That repo is outside this one,
-  so adding the profile is a separate, owner-reviewed change there.
+* **`CI/gate` (estate verdict gate).** Fails closed by design: it reads
+  `profiles/ci-gate/catachresis-colloquium/the-bioacoustic-philharmonic.json`
+  from `hyperpolymath/proven-cicd-and-workflows` *at this repo's pinned suite
+  commit* (`a0760ce`), where no such profile exists. Two owner acts are needed,
+  in this order:
+  . add the profile to the suite. It is drafted and passes the suite's own
+    `scripts/validate-ci-gate-profile.sh`; the minting session's token is scoped
+    to this repository and cannot write to the suite.
+  . land the pin bump here. It touches `.github/workflows/ci-gate.yml`, so the
+    gate tamper guard refuses it until the owner applies the
+    `gate-change-approved` label. An agent must never apply that label.
 * **AffineScript toolchain.** The rewrite cannot be compiled here: the compiler
   needs OCaml >= 4.14 with opam and dune, and none is available in the minting
   environment. `affinescript/build.sh` fails loudly and says so; the port is the
