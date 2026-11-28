@@ -24,7 +24,9 @@ placeholders filled; placeholder gate green).
 
 * [x] Studio edition application (single HTML file, Vue 3 + Tailwind via CDN)
 * [x] Repository minted from the RSR template; `check-no-placeholders` green
-* [x] GitHub description and 20 estate-aligned topics set
+* [ ] GitHub description and 20 estate-aligned topics set — values agreed, awaiting
+  manual application in the repo About panel (the session's integration token has
+  `metadata=read` only, so the API cannot set them)
 * [x] README, deed identity, CITATION and governance files populated
 
 === v0.2.0 — AffineScript rewrite (planned)

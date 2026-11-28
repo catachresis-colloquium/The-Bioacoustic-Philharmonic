@@ -44,7 +44,7 @@ LICENSE.adoc               # the licence (MPL-2.0); renamed from LICENSE to the 
 LICENSES/                  # REUSE licence texts, dual-licence model (code MPL-2.0 / docs CC-BY-SA-4.0)
 CHANGELOG.adoc             # AsciiDoc is the estate-standard documentation format
 CITATION.cff               # citation metadata; GitHub reads it from the root of the default branch only
-rsr-template-repo_chora.deed # the repo deed: universal AI entry point; family-7 allocation manifest + ply tree folded in (standards#837 pilot). Filename carries the repo slug (deed dispatch <stem>_chora.deed), so repo-init renames it at mint
+the-bioacoustic-philharmonic_chora.deed # the repo deed: universal AI entry point; family-7 allocation manifest + ply tree folded in (standards#837 pilot). Filename carries the repo slug (deed dispatch <stem>_chora.deed)
 CLAUDE.md                  # generated arrival pack; the generator, pre-commit and Claude Code all read it from the ROOT (do not hand-edit; edit the repo deed)
 ?GEMINI.md                # pointer to CLAUDE.md for repos without AGENTS.md yet
 Justfile                   # thin; delegates phases to build/just/*.just
@@ -89,6 +89,7 @@ tests/
 ?benches/                  # Cargo-conventional at package root
 ?examples/                 # Cargo-conventional at package root
 ?features/                 # optional feature packs
+?affinescript/             # AffineScript application source; only where the affinescript capability is declared (template-capability-gates.toml: "affinescript/" = "affinescript")
 ?verification/             # proofs; only where formal-proofs is declared
 ?CONTRIBUTING.md           # accepted at root OR .github/; .github/ is the canonical estate location
 ?CONTRIBUTING.adoc          # estate docs gate (standards scripts/check-docs-presence.sh) requires CONTRIBUTING at the ROOT; this is the copy it verifies

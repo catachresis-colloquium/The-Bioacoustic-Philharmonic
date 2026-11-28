@@ -161,6 +161,12 @@ The short version:
 | `www/public/the_bioacoustic_philharmonic_studio_edition.html`
 | The studio application (current canonical copy / rewrite reference).
 
+| `affinescript/`
+| The AffineScript rewrite: TEA source, browser host, and build script.
+
+| `src/interface/`
+| Zig FFI + Idris2 ABI scaffolding: the formally specified seam.
+
 | `README.adoc`, `CLAUDE.md`
 | Start here — humans and AI agents respectively.
 
