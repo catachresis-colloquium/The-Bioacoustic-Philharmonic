@@ -10,10 +10,10 @@
 // the microphone, the analyser and the three exports — while the guest owns the
 // state (chairs, EQ, sequencer position, baton dynamics).
 //
-// EVERY STUB RETURNS `BH_NOT_READY` (-3), not 0. A no-op that reports success
-// would let the UI say "MIDI connected" when nothing was. The guest already
-// distinguishes the codes (see Host.affine), so an unwired host is visible in
-// the interface instead of silently pretending.
+// EVERY FUNCTION BELOW IS A PLACEHOLDER THAT RETURNS `BH_NOT_READY` (-3), not 0.
+// A no-op reporting success would let the UI say "MIDI connected" when nothing
+// was. The guest distinguishes the codes (see Host.affine), so an unwired host
+// is visible in the interface instead of silently pretending.
 //
 // Usage, once `./build.sh` has produced dist/Philharmonic.wasm:
 //   node host/host.mjs          # smoke: load the artifact and list the surface

@@ -24,9 +24,9 @@
 //      AudioContext), and the UI names the failure from that code alone.
 //
 // What the host actually implements today: nothing yet. Each function below is
-// declared and unwired — `host.mjs` returns 0 from every stub, so a call is a
-// no-op rather than a crash. The parity map in ../PORT-MAP.adoc records which
-// of these the HTML edition already does.
+// declared and unwired, and `host.mjs` answers `BH_NOT_READY` from every one of
+// them rather than reporting a success it did not have. The parity map in
+// ../PORT-MAP.adoc records which of these the HTML edition already does.
 
 module Host;
 
