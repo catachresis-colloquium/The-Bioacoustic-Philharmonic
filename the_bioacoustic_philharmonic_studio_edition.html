@@ -1,0 +1,3394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Bioacoustic Philharmonic — Studio Edition</title>
+
+  <!-- Fonts: Playfair Display (Concert Hall), Inter (Studio UI), JetBrains Mono (Meters / Telemetry) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,500&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            serif: ['"Playfair Display"', 'Georgia', 'serif'],
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            obsidian: {
+              950: '#06080e',
+              900: '#0b0f19',
+              850: '#101624',
+              800: '#161f33',
+              700: '#212e49',
+            },
+            mahogany: {
+              950: '#140b08',
+              900: '#21120d',
+              800: '#321c14',
+              700: '#47281d',
+            },
+            brass: {
+              100: '#fcf4dc',
+              200: '#f5e1a4',
+              300: '#e8c76d',
+              400: '#d4a642',
+              500: '#b28426',
+              600: '#845f18',
+            },
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- Vue 3 Production CDN -->
+  <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+
+  <style>
+    /* Roland-Inspired Pro-Audio Studio & Concert Hall Surfaces */
+    body {
+      background-color: #06080e;
+      background-image:
+        radial-gradient(ellipse 85% 45% at 50% -10%, rgba(212, 166, 66, 0.13), transparent 65%),
+        radial-gradient(ellipse 55% 40% at 85% 15%, rgba(16, 185, 129, 0.06), transparent 60%);
+      color: #edf0f5;
+      overflow-x: hidden;
+    }
+
+    .rack-panel {
+      background: linear-gradient(180deg, rgba(16, 22, 36, 0.96) 0%, rgba(11, 15, 25, 0.98) 100%);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.05),
+        0 14px 36px rgba(0, 0, 0, 0.55);
+    }
+
+    .stage-floor {
+      background:
+        radial-gradient(ellipse 90% 80% at 50% 100%, rgba(71, 40, 29, 0.7) 0%, rgba(33, 18, 13, 0.88) 54%, rgba(11, 15, 25, 0.97) 100%);
+      box-shadow:
+        inset 0 1px 0 rgba(232, 199, 109, 0.24),
+        inset 0 -30px 60px rgba(0, 0, 0, 0.55),
+        0 20px 50px rgba(0, 0, 0, 0.65);
+    }
+
+    .saltwater-tank {
+      background: linear-gradient(180deg, rgba(12, 74, 102, 0.34) 0%, rgba(8, 38, 58, 0.58) 100%);
+      border: 1px solid rgba(56, 189, 248, 0.34);
+      box-shadow:
+        inset 0 0 28px rgba(56, 189, 248, 0.14),
+        0 0 20px rgba(14, 116, 144, 0.18);
+    }
+
+    @keyframes waterShimmer {
+      0%, 100% { opacity: 0.35; transform: translateX(-4%); }
+      50% { opacity: 0.8; transform: translateX(4%); }
+    }
+    .water-surface {
+      background: linear-gradient(90deg, transparent, rgba(125, 211, 252, 0.5), rgba(56, 189, 248, 0.7), transparent);
+      animation: waterShimmer 4.8s ease-in-out infinite;
+    }
+
+    /* Horizontal Brass Sliders */
+    input[type="range"].studio-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(212, 166, 66, 0.22);
+      outline: none;
+    }
+    input[type="range"].studio-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #fcf4dc, #b28426);
+      border: 2px solid #0b0f19;
+      box-shadow: 0 0 8px rgba(212, 166, 66, 0.65);
+      cursor: pointer;
+    }
+    input[type="range"].studio-slider::-moz-range-thumb {
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #fcf4dc, #b28426);
+      border: 2px solid #0b0f19;
+      box-shadow: 0 0 8px rgba(212, 166, 66, 0.65);
+      cursor: pointer;
+    }
+
+    /* Vertical Graphic EQ Faders */
+    .eq-fader-wrap {
+      position: relative;
+      height: 168px;
+      width: 34px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    input[type="range"].eq-vertical {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 156px;
+      height: 6px;
+      transform: rotate(-90deg);
+      border-radius: 999px;
+      background: linear-gradient(90deg, rgba(56, 189, 248, 0.28), rgba(212, 166, 66, 0.32), rgba(52, 211, 153, 0.35));
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"].eq-vertical::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 24px;
+      border-radius: 4px;
+      background: linear-gradient(180deg, #e2e8f0 0%, #94a3b8 45%, #475569 50%, #cbd5e1 100%);
+      border: 1px solid #0f172a;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.7), inset 0 0 0 1px rgba(255, 255, 255, 0.35);
+      cursor: ns-resize;
+    }
+    input[type="range"].eq-vertical::-moz-range-thumb {
+      width: 16px;
+      height: 24px;
+      border-radius: 4px;
+      background: linear-gradient(180deg, #e2e8f0 0%, #94a3b8 45%, #475569 50%, #cbd5e1 100%);
+      border: 1px solid #0f172a;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.7);
+      cursor: ns-resize;
+    }
+
+    @keyframes activeGlow {
+      0%, 100% { box-shadow: 0 0 10px rgba(212, 166, 66, 0.25); }
+      50% { box-shadow: 0 0 22px rgba(232, 199, 109, 0.52); }
+    }
+    .seat-singing {
+      animation: activeGlow 1.1s ease-in-out infinite;
+    }
+
+    .baton-cursor {
+      cursor: none;
+    }
+
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0b0f19;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #24304b;
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body class="font-sans antialiased selection:bg-brass-400/30 selection:text-brass-100 min-h-screen">
+  <div id="app" class="max-w-[1400px] mx-auto px-3 sm:px-5 py-3 sm:py-5 space-y-4">
+
+    <!-- ==================== TOP STUDIO TRANSPORT & HEADER BAR ==================== -->
+    <header class="rack-panel rounded-2xl border border-brass-400/30 p-3.5 sm:p-4 space-y-3.5">
+      <!-- Row 1: Brand Title + Tuning Mode + Bat Detector + Stereo Master VU -->
+      <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3.5 border-b border-slate-800/90 pb-3.5">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-brass-300/25 via-mahogany-900 to-obsidian-950 border border-brass-400/45 flex items-center justify-center shadow-lg shrink-0">
+            <svg class="w-6 h-6 text-brass-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 21l13-13" />
+              <path d="M16 8l4-4" stroke-width="2.4" />
+              <path d="M8.5 4c1.6 1 2.7 2.6 2.7 4.5" opacity="0.75" />
+              <path d="M15.5 13.5c2 0 3.5 1.1 4.5 2.6" opacity="0.75" />
+              <circle cx="19.5" cy="4.5" r="1.2" fill="currentColor" />
+            </svg>
+          </div>
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h1 class="font-serif text-xl sm:text-2xl font-bold tracking-tight text-brass-100">
+                The Bioacoustic Philharmonic
+              </h1>
+              <span class="text-[10px] font-mono font-bold uppercase tracking-[0.18em] px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-400/40 text-emerald-300">
+                Studio Edition
+              </span>
+            </div>
+            <p class="text-[11px] sm:text-xs text-slate-400 font-mono">
+              BIO-DSP CONSOLE • 10-BAND EQ • SAMPLER PREAMP • WEB MIDI &amp; 16-BIT WAV
+            </p>
+          </div>
+        </div>
+
+        <!-- Right Studio Indicators: Tuning Mode + Bat Detector + Stereo VU -->
+        <div class="flex flex-wrap items-center gap-2.5">
+          <!-- Tuning Mode Segmented Switch (Strictly Technical Naming) -->
+          <div class="inline-flex items-center p-1 rounded-xl bg-obsidian-950 border border-brass-400/25 shadow-inner">
+            <button
+              @click="setTuningMode('strict')"
+              :class="[
+                'px-2.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold transition-all flex items-center gap-1.5',
+                tuningMode === 'strict'
+                  ? 'bg-gradient-to-r from-brass-500 to-brass-300 text-obsidian-950 shadow'
+                  : 'text-slate-300 hover:text-brass-200'
+              ]"
+              title="Innate singers keep species-typical acoustics & frog-bat eavesdropping; vocal learners follow the score"
+            >
+              <span>🧬</span> Strict Biology
+            </button>
+            <button
+              @click="setTuningMode('chromatic')"
+              :class="[
+                'px-2.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold transition-all flex items-center gap-1.5',
+                tuningMode === 'chromatic'
+                  ? 'bg-gradient-to-r from-cyan-400 to-emerald-400 text-obsidian-950 shadow'
+                  : 'text-slate-300 hover:text-cyan-200'
+              ]"
+              title="All musicians (including custom recorded samples) pitch-shift and quantise onto a 12-tone equal-temperament grid"
+            >
+              <span>🎹</span> Chromatic Pitch-Quantisation
+            </button>
+          </div>
+
+          <!-- Ultrasonic Bat Detector Toggle -->
+          <button
+            @click="toggleBatDetector"
+            :class="[
+              'px-3 py-2 rounded-xl text-xs font-semibold border transition-all flex items-center gap-2',
+              batDetectorOn
+                ? 'bg-emerald-500/20 border-emerald-400/60 text-emerald-200 shadow-[0_0_14px_rgba(16,185,129,0.28)]'
+                : 'bg-obsidian-950 border-slate-700 text-slate-300 hover:border-brass-400/40'
+            ]"
+            title="Heterodyne pitch-down shifts the Greater Sac-Winged Bat into human hearing range"
+          >
+            <span class="w-2 h-2 rounded-full" :class="batDetectorOn ? 'bg-emerald-400 animate-pulse' : 'bg-slate-500'"></span>
+            <span>🦇 Bat Detector: {{ batDetectorOn ? 'ON' : 'OFF' }}</span>
+          </button>
+
+          <!-- Stereo Master Output VU Meter -->
+          <div class="px-2.5 py-1.5 rounded-xl bg-obsidian-950 border border-slate-800 flex items-center gap-2.5 min-w-[148px]">
+            <div class="text-[9px] font-mono uppercase tracking-wider text-slate-400 leading-tight">
+              <div>OUT</div>
+              <div class="text-brass-400">VU</div>
+            </div>
+            <div class="flex-1 space-y-1">
+              <div class="flex items-center gap-1.5">
+                <span class="text-[9px] font-mono text-slate-500 w-2">L</span>
+                <div class="flex-1 h-2 bg-obsidian-900 rounded-sm overflow-hidden border border-slate-800">
+                  <div
+                    class="h-full transition-all duration-75"
+                    :style="{ width: Math.min(100, Math.round(masterVuL * 100)) + '%', background: vuGradient(masterVuL) }"
+                  ></div>
+                </div>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <span class="text-[9px] font-mono text-slate-500 w-2">R</span>
+                <div class="flex-1 h-2 bg-obsidian-900 rounded-sm overflow-hidden border border-slate-800">
+                  <div
+                    class="h-full transition-all duration-75"
+                    :style="{ width: Math.min(100, Math.round(masterVuR * 100)) + '%', background: vuGradient(masterVuR) }"
+                  ></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Row 2: Audio Engine + Sequencer Transport + BPM + Master Volume + WAV Record -->
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- Start / Stop Audio Engine -->
+          <button
+            @click="toggleAudioEngine"
+            :class="[
+              'px-3.5 py-2 rounded-xl text-xs font-semibold border transition-all flex items-center gap-2 active:scale-95',
+              audioEngineActive
+                ? 'bg-emerald-500/15 border-emerald-400/50 text-emerald-200'
+                : 'bg-obsidian-800 border-slate-700 text-slate-200 hover:border-brass-400/50'
+            ]"
+          >
+            <span class="w-2 h-2 rounded-full" :class="audioEngineActive ? 'bg-emerald-400 shadow-[0_0_8px_#34d399]' : 'bg-slate-500'"></span>
+            {{ audioEngineActive ? 'Audio Engine: ON' : 'Start Audio Engine' }}
+          </button>
+
+          <!-- Play / Stop Sequencer -->
+          <button
+            @click="togglePlay"
+            :class="[
+              'px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 transition-all active:scale-95 shadow-md',
+              isPlaying
+                ? 'bg-amber-500/20 border border-amber-400/60 text-amber-200 hover:bg-amber-500/30'
+                : 'bg-gradient-to-r from-brass-500 via-brass-400 to-brass-300 text-obsidian-950 hover:brightness-110'
+            ]"
+          >
+            <span v-if="!isPlaying">▶ Play Sequencer</span>
+            <span v-else>⏹ Stop Sequencer</span>
+          </button>
+
+          <!-- Master WAV Record Button with Live Timer -->
+          <button
+            @click="toggleWavRecording"
+            :class="[
+              'px-3.5 py-2 rounded-xl text-xs font-semibold border transition-all flex items-center gap-2 active:scale-95',
+              isWavRecording
+                ? 'bg-rose-600/25 border-rose-400 text-rose-100 shadow-[0_0_16px_rgba(244,63,94,0.35)]'
+                : 'bg-obsidian-950 border-rose-500/35 text-rose-200 hover:bg-rose-950/50'
+            ]"
+            title="Capture live post-EQ stereo master to 16-bit PCM WAV"
+          >
+            <span class="w-2.5 h-2.5 rounded-full" :class="isWavRecording ? 'bg-rose-500 animate-ping' : 'bg-rose-500'"></span>
+            <span>{{ isWavRecording ? 'REC ' + formattedRecTime : 'Record WAV' }}</span>
+          </button>
+
+          <button
+            v-if="recordedWavUrl && !isWavRecording"
+            @click="downloadWav"
+            class="px-3 py-2 rounded-xl text-xs font-semibold bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/50 text-cyan-200 transition"
+          >
+            ⬇ Master .WAV
+          </button>
+        </div>
+
+        <!-- Tempo & Master Volume Sliders -->
+        <div class="flex flex-wrap items-center gap-4">
+          <div class="flex items-center gap-2">
+            <label class="text-xs text-slate-400 font-mono">
+              BPM <span class="text-brass-300 font-bold ml-0.5">{{ bpm }}</span>
+            </label>
+            <input type="range" min="60" max="160" v-model.number="bpm" class="studio-slider w-24 sm:w-28" />
+          </div>
+          <div class="flex items-center gap-2">
+            <label class="text-xs text-slate-400 font-mono">
+              MASTER <span class="text-brass-300 font-bold ml-0.5">{{ Math.round(masterVolume * 100) }}%</span>
+            </label>
+            <input type="range" min="0" max="1" step="0.01" v-model.number="masterVolume" @input="updateMasterVolume" class="studio-slider w-20 sm:w-24" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Status / Toast Banner -->
+      <div v-if="statusToast" class="px-3 py-1.5 rounded-lg bg-obsidian-950/90 border border-brass-400/25 text-xs font-mono text-brass-200 flex items-center justify-between">
+        <span>▸ {{ statusToast }}</span>
+        <button @click="statusToast = ''" class="text-slate-500 hover:text-slate-300 ml-3">✕</button>
+      </div>
+    </header>
+
+    <!-- ==================== STUDIO RACK NAVIGATION TABS ==================== -->
+    <nav class="flex flex-wrap items-center gap-2">
+      <button
+        v-for="tab in rackTabs"
+        :key="tab.id"
+        @click="activeTab = tab.id"
+        :class="[
+          'px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold border transition-all flex items-center gap-2',
+          activeTab === tab.id
+            ? 'bg-gradient-to-b from-obsidian-800 to-obsidian-900 border-brass-400/70 text-brass-100 shadow-[0_0_16px_rgba(212,166,66,0.18)]'
+            : 'bg-obsidian-900/60 border-slate-800 text-slate-400 hover:text-slate-200 hover:border-slate-700'
+        ]"
+      >
+        <span>{{ tab.icon }}</span>
+        <span>{{ tab.label }}</span>
+        <span
+          v-if="tab.badge"
+          class="text-[10px] font-mono px-1.5 py-0.5 rounded-full bg-obsidian-950 border border-brass-400/30 text-brass-300"
+        >
+          {{ tab.badge }}
+        </span>
+      </button>
+    </nav>
+
+    <!-- ====================================================================== -->
+    <!-- TAB 1: THE PODIUM (STAGE + MELODY SEQUENCER + LIVE SPECTROGRAM)        -->
+    <!-- ====================================================================== -->
+    <main v-show="activeTab === 'podium'" class="space-y-4">
+
+      <!-- Podium Sub-Toolbar: Tutti, Cut-Off, Toggle vs Baton Mode -->
+      <div class="rack-panel rounded-2xl border border-brass-400/20 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            @click="tuttiAllIn"
+            class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-mahogany-800 hover:bg-mahogany-700 border border-brass-400/35 text-brass-200 transition active:scale-95"
+          >
+            🎺 Tutti (All In)
+          </button>
+          <button
+            @click="cutOffAll"
+            class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-obsidian-850 hover:bg-rose-950/70 border border-rose-400/30 text-rose-200 transition active:scale-95"
+          >
+            ✋ Cut-Off (All Quiet)
+          </button>
+
+          <div class="inline-flex items-center p-1 rounded-xl bg-obsidian-950 border border-brass-400/20 ml-0 sm:ml-2">
+            <button
+              @click="setConductMode('toggle')"
+              :class="[
+                'px-3 py-1 rounded-lg text-xs font-semibold transition',
+                conductMode === 'toggle'
+                  ? 'bg-mahogany-700 text-brass-100 border border-brass-400/40'
+                  : 'text-slate-400 hover:text-slate-200'
+              ]"
+            >
+              🖱️ Toggle / Cue Mode
+            </button>
+            <button
+              @click="setConductMode('baton')"
+              :class="[
+                'px-3 py-1 rounded-lg text-xs font-semibold transition flex items-center gap-1.5',
+                conductMode === 'baton'
+                  ? 'bg-brass-500/30 text-brass-100 border border-brass-300/60 shadow-[0_0_10px_rgba(212,166,66,0.28)]'
+                  : 'text-slate-400 hover:text-slate-200'
+              ]"
+            >
+              🪄 Point-to-Conduct
+            </button>
+          </div>
+        </div>
+
+        <div class="text-xs text-slate-400 flex items-center gap-2">
+          <template v-if="conductMode === 'baton'">
+            <span>Baton Dynamics:</span>
+            <span class="px-2 py-0.5 rounded bg-brass-400/20 border border-brass-400/40 text-brass-200 font-serif italic font-bold">
+              {{ dynamicMarking }} ({{ Math.round(batonDynamics * 100) }}%)
+            </span>
+          </template>
+          <template v-else>
+            <span>Click chairs to cue • Shift-click or <span class="font-mono text-brass-300">S</span> to Solo</span>
+          </template>
+        </div>
+      </div>
+
+      <!-- SEMICIRCULAR CONCERT HALL STAGE -->
+      <section
+        ref="stageRef"
+        @mousemove="handleStagePointerMove"
+        @mouseleave="handleStagePointerLeave"
+        @touchmove="handleStageTouchMove"
+        @touchend="handleStagePointerLeave"
+        :class="[
+          'relative rounded-3xl stage-floor border border-brass-400/30 p-4 sm:p-5 overflow-hidden select-none',
+          conductMode === 'baton' ? 'baton-cursor' : ''
+        ]"
+      >
+        <!-- Stage Floor Semicircle Guides -->
+        <svg class="pointer-events-none absolute inset-0 w-full h-full opacity-20" preserveAspectRatio="none" viewBox="0 0 1000 500">
+          <path d="M 70 485 A 430 390 0 0 1 930 485" fill="none" stroke="#d4a642" stroke-width="1.5" stroke-dasharray="6 8" />
+          <path d="M 205 485 A 295 255 0 0 1 795 485" fill="none" stroke="#d4a642" stroke-width="1" stroke-dasharray="4 6" />
+          <path d="M 350 485 A 150 120 0 0 1 650 485" fill="none" stroke="#d4a642" stroke-width="1" opacity="0.7" />
+        </svg>
+
+        <!-- Glowing Baton Overlay Canvas -->
+        <canvas
+          ref="batonCanvasRef"
+          v-show="conductMode === 'baton'"
+          class="pointer-events-none absolute inset-0 w-full h-full z-30"
+        ></canvas>
+
+        <!-- Stage Header -->
+        <div class="relative z-10 flex flex-wrap items-center justify-between gap-2 mb-3.5">
+          <div class="text-[10px] font-mono uppercase tracking-[0.22em] text-brass-300/80">
+            Grand Bioacoustic Concert Hall • {{ musicians.length }} Active Chairs
+          </div>
+          <div class="flex flex-wrap items-center gap-3 text-[11px]">
+            <span class="flex items-center gap-1.5 text-emerald-300">
+              <span class="w-2 h-2 rounded-full bg-emerald-400"></span> Vocal Learner
+            </span>
+            <span class="flex items-center gap-1.5 text-amber-300">
+              <span class="w-2 h-2 rounded-full bg-amber-400"></span> Innate Singer
+            </span>
+            <span v-if="customMusicians.length" class="flex items-center gap-1.5 text-cyan-300">
+              <span class="w-2 h-2 rounded-full bg-cyan-400"></span> Custom Sampler
+            </span>
+          </div>
+        </div>
+
+        <!-- BACK ROW: SALTWATER TANK (Whale & Midshipman) + PERCUSSION (Cricket) -->
+        <div class="relative z-10 grid grid-cols-1 md:grid-cols-12 gap-3 mb-3.5 items-stretch">
+          <div class="md:col-span-8 saltwater-tank rounded-2xl p-3 relative overflow-hidden">
+            <div class="water-surface absolute top-0 left-0 right-0 h-1 rounded-full"></div>
+            <div class="flex items-center justify-between mb-2 px-1">
+              <span class="text-[10px] font-mono uppercase tracking-widest text-sky-300/90">
+                🌊 Back-Row Acoustic Saltwater Tank
+              </span>
+              <span class="text-[10px] text-sky-200/60 font-mono">Hydrophone Ch 6–7</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div
+                v-for="m in backTankMusicians"
+                :key="m.id"
+                :data-musician-id="m.id"
+                @click="handleSeatClick(m, $event)"
+                @mouseenter="handleSeatEnter(m)"
+                @mouseleave="handleSeatLeave(m)"
+                :class="seatClasses(m)"
+              >
+                <div class="flex items-start justify-between gap-2">
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="w-10 h-10 rounded-full flex items-center justify-center text-xl bg-obsidian-950/85 border-2 shrink-0 transition-transform duration-150" :style="ringStyle(m)">
+                      {{ m.emoji }}
+                    </div>
+                    <div class="min-w-0">
+                      <div class="font-serif font-bold text-sm text-brass-100 truncate">{{ m.name }}</div>
+                      <div class="text-[11px] text-sky-200/80 truncate">{{ m.role }}</div>
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-1">
+                    <span class="text-[9px] font-mono text-slate-500">CH{{ m.midiChannel }}</span>
+                    <button @click.stop="toggleSolo(m)" :class="soloBtnClass(m)" title="Solo">S</button>
+                  </div>
+                </div>
+                <div class="mt-2 flex items-center justify-between gap-2">
+                  <span :class="learnerBadgeClass(m)">{{ m.learningType }}</span>
+                  <span :class="statusTextClass(m)" class="text-[11px] font-mono truncate">{{ getMusicianStatus(m) }}</span>
+                </div>
+                <div class="mt-1.5 h-1.5 w-full rounded-full bg-obsidian-950/90 overflow-hidden">
+                  <div class="h-full rounded-full transition-all duration-75" :style="{ width: Math.min(100, Math.round(m.activity * 100)) + '%', backgroundColor: m.color }"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="md:col-span-4 flex flex-col justify-end">
+            <div
+              v-for="m in backRightMusicians"
+              :key="m.id"
+              :data-musician-id="m.id"
+              @click="handleSeatClick(m, $event)"
+              @mouseenter="handleSeatEnter(m)"
+              @mouseleave="handleSeatLeave(m)"
+              :class="[seatClasses(m), 'h-full flex flex-col justify-between']"
+            >
+              <div class="flex items-start justify-between gap-2">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <div class="w-10 h-10 rounded-full flex items-center justify-center text-xl bg-obsidian-950/85 border-2 shrink-0 transition-transform duration-150" :style="ringStyle(m)">
+                    {{ m.emoji }}
+                  </div>
+                  <div class="min-w-0">
+                    <div class="font-serif font-bold text-sm text-brass-100 truncate">{{ m.name }}</div>
+                    <div class="text-[11px] text-slate-400 truncate">{{ m.role }}</div>
+                  </div>
+                </div>
+                <div class="flex items-center gap-1">
+                  <span class="text-[9px] font-mono text-slate-500">CH{{ m.midiChannel }}</span>
+                  <button @click.stop="toggleSolo(m)" :class="soloBtnClass(m)" title="Solo">S</button>
+                </div>
+              </div>
+              <div>
+                <div class="mt-2 flex items-center justify-between gap-2">
+                  <span :class="learnerBadgeClass(m)">{{ m.learningType }}</span>
+                  <span :class="statusTextClass(m)" class="text-[11px] font-mono truncate">{{ getMusicianStatus(m) }}</span>
+                </div>
+                <div class="mt-1.5 h-1.5 w-full rounded-full bg-obsidian-950/90 overflow-hidden">
+                  <div class="h-full rounded-full transition-all duration-75" :style="{ width: Math.min(100, Math.round(m.activity * 100)) + '%', backgroundColor: m.color }"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- MIDDLE ARC: Gibbon, Singing Dog, Greater Sac-Winged Bat, Túngara Frog -->
+        <div class="relative z-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-3.5 lg:px-4">
+          <div
+            v-for="m in middleArcMusicians"
+            :key="m.id"
+            :data-musician-id="m.id"
+            @click="handleSeatClick(m, $event)"
+            @mouseenter="handleSeatEnter(m)"
+            @mouseleave="handleSeatLeave(m)"
+            :class="seatClasses(m)"
+          >
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-10 h-10 rounded-full flex items-center justify-center text-xl bg-obsidian-950/85 border-2 shrink-0 transition-transform duration-150" :style="ringStyle(m)">
+                  {{ m.emoji }}
+                </div>
+                <div class="min-w-0">
+                  <div class="font-serif font-bold text-sm text-brass-100 truncate">{{ m.name }}</div>
+                  <div class="text-[11px] text-slate-400 truncate">{{ m.role }}</div>
+                </div>
+              </div>
+              <div class="flex items-center gap-1">
+                <span class="text-[9px] font-mono text-slate-500">CH{{ m.midiChannel }}</span>
+                <button @click.stop="toggleSolo(m)" :class="soloBtnClass(m)" title="Solo">S</button>
+              </div>
+            </div>
+            <div class="mt-2 flex items-center justify-between gap-2">
+              <span :class="learnerBadgeClass(m)">{{ m.learningType }}</span>
+              <span :class="statusTextClass(m)" class="text-[11px] font-mono truncate">{{ getMusicianStatus(m) }}</span>
+            </div>
+            <div class="mt-1.5 h-1.5 w-full rounded-full bg-obsidian-950/90 overflow-hidden">
+              <div class="h-full rounded-full transition-all duration-75" :style="{ width: Math.min(100, Math.round(m.activity * 100)) + '%', backgroundColor: m.color }"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- FRONT ARC: Nightingale & Alston's Singing Mouse -->
+        <div class="relative z-10 grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-2xl mx-auto">
+          <div
+            v-for="m in frontArcMusicians"
+            :key="m.id"
+            :data-musician-id="m.id"
+            @click="handleSeatClick(m, $event)"
+            @mouseenter="handleSeatEnter(m)"
+            @mouseleave="handleSeatLeave(m)"
+            :class="seatClasses(m)"
+          >
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-10 h-10 rounded-full flex items-center justify-center text-xl bg-obsidian-950/85 border-2 shrink-0 transition-transform duration-150" :style="ringStyle(m)">
+                  {{ m.emoji }}
+                </div>
+                <div class="min-w-0">
+                  <div class="font-serif font-bold text-sm text-brass-100 truncate">{{ m.name }}</div>
+                  <div class="text-[11px] text-slate-400 truncate">{{ m.role }}</div>
+                </div>
+              </div>
+              <div class="flex items-center gap-1">
+                <span class="text-[9px] font-mono text-slate-500">CH{{ m.midiChannel }}</span>
+                <button @click.stop="toggleSolo(m)" :class="soloBtnClass(m)" title="Solo">S</button>
+              </div>
+            </div>
+            <div class="mt-2 flex items-center justify-between gap-2">
+              <span :class="learnerBadgeClass(m)">{{ m.learningType }}</span>
+              <span :class="statusTextClass(m)" class="text-[11px] font-mono truncate">{{ getMusicianStatus(m) }}</span>
+            </div>
+            <div class="mt-1.5 h-1.5 w-full rounded-full bg-obsidian-950/90 overflow-hidden">
+              <div class="h-full rounded-full transition-all duration-75" :style="{ width: Math.min(100, Math.round(m.activity * 100)) + '%', backgroundColor: m.color }"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- DYNAMIC CUSTOM GUEST CHAIRS (Added via Bio-Sampler & Preamp) -->
+        <div v-if="customMusicians.length > 0" class="relative z-10 mt-4 pt-3.5 border-t border-cyan-400/25">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[10px] font-mono uppercase tracking-[0.2em] text-cyan-300">
+              🎙️ Guest Bio-Sampler Chairs ({{ customMusicians.length }})
+            </span>
+            <button @click="activeTab = 'sampler'" class="text-[11px] text-cyan-300 hover:underline font-mono">
+              + Record Another Animal
+            </button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            <div
+              v-for="m in customMusicians"
+              :key="m.id"
+              :data-musician-id="m.id"
+              @click="handleSeatClick(m, $event)"
+              @mouseenter="handleSeatEnter(m)"
+              @mouseleave="handleSeatLeave(m)"
+              :class="seatClasses(m)"
+            >
+              <div class="flex items-start justify-between gap-2">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <div class="w-10 h-10 rounded-full flex items-center justify-center text-xl bg-obsidian-950/85 border-2 shrink-0 transition-transform duration-150" :style="ringStyle(m)">
+                    {{ m.emoji }}
+                  </div>
+                  <div class="min-w-0">
+                    <div class="font-serif font-bold text-sm text-cyan-100 truncate">{{ m.name }}</div>
+                    <div class="text-[11px] text-slate-400 truncate">{{ m.role }} • {{ m.playbackStyle }}</div>
+                  </div>
+                </div>
+                <div class="flex items-center gap-1">
+                  <span class="text-[9px] font-mono text-slate-500">CH{{ m.midiChannel }}</span>
+                  <button @click.stop="toggleSolo(m)" :class="soloBtnClass(m)" title="Solo">S</button>
+                  <button
+                    @click.stop="removeCustomMusician(m.id)"
+                    class="w-6 h-6 rounded-lg text-[10px] font-mono border border-slate-700 bg-obsidian-950 text-slate-400 hover:text-rose-300 hover:border-rose-400/60"
+                    title="Remove custom chair"
+                  >✕</button>
+                </div>
+              </div>
+              <div class="mt-2 flex items-center justify-between gap-2">
+                <span :class="learnerBadgeClass(m)">Custom Sample</span>
+                <span :class="statusTextClass(m)" class="text-[11px] font-mono truncate">{{ getMusicianStatus(m) }}</span>
+              </div>
+              <div class="mt-1.5 h-1.5 w-full rounded-full bg-obsidian-950/90 overflow-hidden">
+                <div class="h-full rounded-full transition-all duration-75" :style="{ width: Math.min(100, Math.round(m.activity * 100)) + '%', backgroundColor: m.color }"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Podium Footplate -->
+        <div class="relative z-10 mt-4 flex justify-center">
+          <div class="px-5 py-1 rounded-t-xl bg-mahogany-900/90 border-t border-x border-brass-400/35 text-[10px] font-mono uppercase tracking-[0.22em] text-brass-300/90">
+            Conductor's Podium
+          </div>
+        </div>
+      </section>
+
+      <!-- LOWER PODIUM SPLIT: 16-STEP MELODY SEQUENCER (7 cols) + LIVE SPECTROGRAM (5 cols) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+
+        <!-- MELODY SEQUENCER -->
+        <section class="lg:col-span-7 rack-panel rounded-2xl border border-brass-400/20 p-4 flex flex-col justify-between space-y-3.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="font-serif text-lg font-bold text-brass-100">Orchestral Score &amp; 16-Step Sequencer</h2>
+              <p class="text-xs text-slate-400">Click cells to compose live, select a preset, or parse notes below.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button @click="exportMidiFile" class="px-2.5 py-1 rounded-lg text-xs font-mono bg-obsidian-800 hover:bg-obsidian-700 border border-brass-400/30 text-brass-200 transition">
+                ⬇ .MID
+              </button>
+              <button @click="clearScore" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-obsidian-800 hover:bg-obsidian-700 border border-slate-700 text-slate-300 transition">
+                Clear Grid
+              </button>
+            </div>
+          </div>
+
+          <!-- 4 Presets -->
+          <div class="flex flex-wrap gap-2">
+            <button
+              v-for="preset in presets"
+              :key="preset.id"
+              @click="loadPreset(preset)"
+              :class="[
+                'px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all active:scale-95',
+                activePresetId === preset.id
+                  ? 'bg-brass-400/20 border-brass-400 text-brass-100'
+                  : 'bg-obsidian-950/80 border-slate-800 text-slate-300 hover:border-brass-400/50 hover:text-brass-200'
+              ]"
+            >
+              {{ preset.icon }} {{ preset.name }}
+            </button>
+          </div>
+
+          <!-- 16-Step x 8-Row Grid -->
+          <div class="overflow-x-auto pb-1">
+            <div class="min-w-[490px] space-y-1">
+              <div class="grid grid-cols-[40px_repeat(16,minmax(0,1fr))] gap-1 text-[10px] font-mono text-center text-slate-500">
+                <div></div>
+                <div
+                  v-for="stepIdx in 16"
+                  :key="stepIdx"
+                  :class="[
+                    'rounded py-0.5 transition-colors',
+                    currentStep === stepIdx - 1 && isPlaying
+                      ? 'bg-brass-400 text-obsidian-950 font-bold'
+                      : (stepIdx - 1) % 4 === 0 ? 'text-brass-400/80 font-semibold' : ''
+                  ]"
+                >
+                  {{ stepIdx }}
+                </div>
+              </div>
+
+              <div
+                v-for="rowNote in gridNotes"
+                :key="rowNote"
+                class="grid grid-cols-[40px_repeat(16,minmax(0,1fr))] gap-1 items-center"
+              >
+                <div class="text-[11px] font-mono text-brass-300/90 text-right pr-1.5 font-medium">{{ rowNote }}</div>
+                <button
+                  v-for="(stepVal, sIdx) in sequence"
+                  :key="sIdx"
+                  @click="toggleGridCell(sIdx, rowNote)"
+                  :class="[
+                    'h-6 rounded-md border transition-all',
+                    isCellActive(sIdx, rowNote)
+                      ? 'bg-gradient-to-br from-brass-300 to-brass-500 border-brass-200 shadow-[0_0_8px_rgba(212,166,66,0.45)]'
+                      : sIdx % 4 === 0
+                        ? 'bg-obsidian-800/80 border-brass-400/15 hover:border-brass-400/45'
+                        : 'bg-obsidian-950/80 border-slate-800/80 hover:border-brass-400/35',
+                    currentStep === sIdx && isPlaying ? 'ring-2 ring-brass-100/80 z-10' : ''
+                  ]"
+                  :title="`Step ${sIdx + 1}: ${rowNote}`"
+                ></button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Text Note Parser -->
+          <form @submit.prevent="loadTypedTune" class="flex flex-col sm:flex-row gap-2 pt-2 border-t border-slate-800/80">
+            <input
+              v-model="tuneInputText"
+              type="text"
+              placeholder="e.g. C4 D4 E4 G4 A4 - G4 E4"
+              class="flex-1 px-3 py-2 rounded-xl bg-obsidian-950 border border-brass-400/25 text-xs sm:text-sm font-mono text-brass-100 placeholder-slate-500 focus:outline-none focus:border-brass-400"
+            />
+            <button type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold bg-mahogany-800 hover:bg-mahogany-700 border border-brass-400/40 text-brass-100 transition whitespace-nowrap">
+              🎼 Parse &amp; Load
+            </button>
+          </form>
+        </section>
+
+        <!-- LIVE BIOACOUSTIC SPECTROGRAM -->
+        <section class="lg:col-span-5 rack-panel rounded-2xl border border-brass-400/20 p-4 flex flex-col">
+          <div class="flex items-center justify-between gap-2 mb-2.5">
+            <div>
+              <h2 class="font-serif text-lg font-bold text-brass-100">Live Bioacoustic Spectrogram</h2>
+              <p class="text-xs text-slate-400">Post-EQ FFT Waterfall (40 Hz – 16 kHz Log)</p>
+            </div>
+            <button
+              @click="exportSpectrogramPng"
+              class="px-2.5 py-1.5 rounded-lg text-[11px] font-mono bg-obsidian-800 hover:bg-obsidian-700 border border-cyan-400/35 text-cyan-200 transition"
+              title="Download PNG Snapshot of Spectrogram"
+            >
+              📸 PNG Snapshot
+            </button>
+          </div>
+
+          <div ref="specContainerRef" class="relative flex-1 min-h-[245px] rounded-xl overflow-hidden bg-obsidian-950 border border-slate-800">
+            <canvas ref="spectrogramCanvasRef" class="block w-full h-full"></canvas>
+
+            <!-- Acoustic Niche Labels -->
+            <div class="pointer-events-none absolute inset-y-0 left-0 flex flex-col justify-between p-2 text-[10px] font-mono leading-tight">
+              <div class="px-1.5 py-0.5 rounded bg-obsidian-950/80 border border-emerald-400/35 text-emerald-300">
+                Bat Ultrasonic (6–16 kHz)
+              </div>
+              <div class="px-1.5 py-0.5 rounded bg-obsidian-950/80 border border-amber-400/35 text-amber-200">
+                Bird / Mouse / Cricket (2–6 kHz)
+              </div>
+              <div class="px-1.5 py-0.5 rounded bg-obsidian-950/80 border border-orange-400/35 text-orange-200">
+                Dog / Gibbon / Frog (400–2k Hz)
+              </div>
+              <div class="px-1.5 py-0.5 rounded bg-obsidian-950/80 border border-sky-400/35 text-sky-300">
+                Whale / Midshipman Bass (40–400 Hz)
+              </div>
+            </div>
+
+            <div v-if="!audioEngineActive" class="absolute inset-0 flex items-center justify-center bg-obsidian-950/60">
+              <button @click="togglePlay" class="px-4 py-2 rounded-xl bg-brass-400/20 hover:bg-brass-400/30 border border-brass-400/50 text-brass-100 text-xs font-semibold transition">
+                Raise Baton &amp; Start Spectrogram
+              </button>
+            </div>
+          </div>
+
+          <div class="mt-2 flex items-center justify-between text-[10px] font-mono text-slate-400">
+            <span>-90 dB</span>
+            <div class="flex-1 mx-3 h-2 rounded-full" style="background: linear-gradient(90deg, #06080e, #2b141a, #8c3b1e, #d4a642, #fcf4dc, #38bdf8);"></div>
+            <span>0 dBFS</span>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- ====================================================================== -->
+    <!-- TAB 2: 10-BAND GRAPHIC EQ (MASTER STUDIO RACK)                         -->
+    <!-- ====================================================================== -->
+    <section v-show="activeTab === 'eq'" class="rack-panel rounded-2xl border border-brass-400/30 p-4 sm:p-6 space-y-5">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-slate-800 pb-4">
+        <div>
+          <div class="flex items-center gap-2">
+            <h2 class="font-serif text-xl sm:text-2xl font-bold text-brass-100">Master 10-Band Bioacoustic Graphic EQ</h2>
+            <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-obsidian-950 border border-cyan-400/30 text-cyan-300">
+              SERIES BIQUAD CHAIN
+            </span>
+          </div>
+          <p class="text-xs text-slate-400 mt-0.5">
+            Sculpt acoustic niches from 31 Hz whale infrasonics up to 16 kHz bat harmonics — wired live before the Master Compressor, Spectrogram &amp; WAV Recorder.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            @click="toggleEqBypass"
+            :class="[
+              'px-3.5 py-2 rounded-xl text-xs font-mono font-bold border transition',
+              eqBypassed
+                ? 'bg-amber-500/20 border-amber-400 text-amber-200'
+                : 'bg-emerald-500/15 border-emerald-400/50 text-emerald-200'
+            ]"
+          >
+            {{ eqBypassed ? 'EQ BYPASSED' : 'EQ ACTIVE' }}
+          </button>
+          <button
+            @click="applyEqPreset(eqPresets[0])"
+            class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-obsidian-800 hover:bg-obsidian-700 border border-slate-700 text-slate-200 transition"
+          >
+            Reset Flat (0 dB)
+          </button>
+        </div>
+      </div>
+
+      <!-- 5 Bioacoustic EQ Presets -->
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="text-xs font-mono text-slate-400 mr-1">PRESETS:</span>
+        <button
+          v-for="p in eqPresets"
+          :key="p.id"
+          @click="applyEqPreset(p)"
+          :class="[
+            'px-3 py-1.5 rounded-xl text-xs font-semibold border transition active:scale-95',
+            activeEqPresetId === p.id
+              ? 'bg-brass-400/20 border-brass-400 text-brass-100'
+              : 'bg-obsidian-950 border-slate-800 text-slate-300 hover:border-brass-400/45'
+          ]"
+        >
+          {{ p.name }}
+        </button>
+      </div>
+
+      <!-- Visual EQ Response Curve SVG -->
+      <div class="rounded-xl bg-obsidian-950 border border-slate-800 p-3">
+        <svg class="w-full h-24 sm:h-28" viewBox="0 0 1000 120" preserveAspectRatio="none">
+          <!-- Reference Grid Lines -->
+          <line x1="0" y1="20" x2="1000" y2="20" stroke="#1e293b" stroke-dasharray="4 4" />
+          <line x1="0" y1="60" x2="1000" y2="60" stroke="#475569" stroke-width="1" />
+          <line x1="0" y1="100" x2="1000" y2="100" stroke="#1e293b" stroke-dasharray="4 4" />
+          <!-- Curve Fill -->
+          <path :d="eqCurveFillPath" :fill="eqBypassed ? 'rgba(148,163,184,0.08)' : 'rgba(56,189,248,0.16)'" />
+          <!-- Curve Stroke -->
+          <path :d="eqCurveStrokePath" fill="none" :stroke="eqBypassed ? '#64748b' : '#38bdf8'" stroke-width="2.5" stroke-linejoin="round" />
+          <!-- Control Nodes -->
+          <circle
+            v-for="(pt, i) in eqCurvePoints"
+            :key="i"
+            :cx="pt.x"
+            :cy="pt.y"
+            r="4.5"
+            :fill="eqBypassed ? '#64748b' : '#e8c76d'"
+            stroke="#06080e"
+            stroke-width="1.5"
+          />
+        </svg>
+      </div>
+
+      <!-- 10 Vertical Fader Strips -->
+      <div class="overflow-x-auto pb-2">
+        <div class="min-w-[660px] grid grid-cols-10 gap-2 sm:gap-3 pt-2">
+          <div
+            v-for="(band, idx) in eqBands"
+            :key="band.freq"
+            class="flex flex-col items-center bg-obsidian-950/90 border border-slate-800/90 rounded-xl py-3 px-1.5"
+            :class="eqBypassed ? 'opacity-50' : ''"
+          >
+            <!-- dB Readout -->
+            <div
+              class="text-[11px] font-mono font-bold mb-2 px-1.5 py-0.5 rounded bg-obsidian-900 border border-slate-800 w-full text-center"
+              :class="band.gain > 0 ? 'text-emerald-300' : band.gain < 0 ? 'text-sky-300' : 'text-slate-400'"
+            >
+              {{ band.gain > 0 ? '+' : '' }}{{ band.gain.toFixed(1) }}
+            </div>
+
+            <!-- Vertical Fader -->
+            <div class="eq-fader-wrap">
+              <!-- Center 0 dB notch -->
+              <div class="pointer-events-none absolute w-6 h-[1px] bg-brass-400/50"></div>
+              <input
+                type="range"
+                min="-12"
+                max="12"
+                step="0.5"
+                v-model.number="band.gain"
+                @input="updateEqBand(idx)"
+                class="eq-vertical"
+                :aria-label="`EQ ${band.label}`"
+              />
+            </div>
+
+            <!-- Frequency Label -->
+            <div class="mt-2 text-xs font-mono font-bold text-brass-200">{{ band.label }}</div>
+            <div class="text-[9px] font-mono text-slate-500 text-center truncate w-full">{{ band.niche }}</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================== -->
+    <!-- TAB 3: MICROPHONE BIO-SAMPLER & PREAMP RACK                            -->
+    <!-- ====================================================================== -->
+    <section v-show="activeTab === 'sampler'" class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+
+      <!-- LEFT: VIRTUAL PREAMP STRIP & RECORDING DECK (7 cols) -->
+      <div class="lg:col-span-7 rack-panel rounded-2xl border border-brass-400/30 p-4 sm:p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+          <div>
+            <h2 class="font-serif text-xl font-bold text-brass-100">Bio-Sampler &amp; Virtual Preamp Rack</h2>
+            <p class="text-xs text-slate-400">Record any pet, voice, or field sound — or generate a studio demo sample to onboard immediately.</p>
+          </div>
+          <span class="text-[10px] font-mono px-2 py-1 rounded bg-obsidian-950 border border-slate-700 text-slate-300">
+            {{ micStatus }}
+          </span>
+        </div>
+
+        <!-- Virtual Preamp Channel Strip -->
+        <div class="rounded-xl bg-obsidian-950 border border-slate-800 p-3.5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3 flex-1 min-w-[200px]">
+              <label class="text-xs font-mono text-slate-400 whitespace-nowrap">
+                PREAMP GAIN <span class="text-brass-300 font-bold">+{{ preampGainDb }} dB</span>
+              </label>
+              <input
+                type="range"
+                min="0"
+                max="24"
+                step="1"
+                v-model.number="preampGainDb"
+                @input="updateMicPreampParams"
+                class="studio-slider flex-1"
+              />
+            </div>
+
+            <div class="flex items-center gap-2">
+              <button
+                @click="togglePreampPad"
+                :class="[
+                  'px-2.5 py-1.5 rounded-lg text-[11px] font-mono font-bold border transition',
+                  preampPad
+                    ? 'bg-amber-500/20 border-amber-400 text-amber-200'
+                    : 'bg-obsidian-900 border-slate-700 text-slate-400 hover:text-slate-200'
+                ]"
+              >
+                -20 dB PAD
+              </button>
+              <button
+                @click="togglePreampHpf"
+                :class="[
+                  'px-2.5 py-1.5 rounded-lg text-[11px] font-mono font-bold border transition',
+                  preampHpf
+                    ? 'bg-cyan-500/20 border-cyan-400 text-cyan-200'
+                    : 'bg-obsidian-900 border-slate-700 text-slate-400 hover:text-slate-200'
+                ]"
+              >
+                80 Hz HPF
+              </button>
+            </div>
+          </div>
+
+          <!-- Live Input Level Meter & Clip LED -->
+          <div class="flex items-center gap-3">
+            <span class="text-[10px] font-mono text-slate-400 w-10">IN LVL</span>
+            <div class="flex-1 h-3 bg-obsidian-900 rounded overflow-hidden border border-slate-800">
+              <div
+                class="h-full transition-all duration-75"
+                :style="{ width: Math.min(100, Math.round(micLevel * 100)) + '%', background: vuGradient(micLevel) }"
+              ></div>
+            </div>
+            <div
+              class="px-2 py-0.5 rounded text-[10px] font-mono font-bold border transition"
+              :class="micClip ? 'bg-rose-600 border-rose-300 text-white shadow-[0_0_10px_#f43f5e]' : 'bg-obsidian-900 border-slate-800 text-slate-600'"
+            >
+              CLIP
+            </div>
+          </div>
+        </div>
+
+        <!-- Capture & Demo Sample Buttons -->
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            @click="enableMicrophone"
+            class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-obsidian-800 hover:bg-obsidian-700 border border-cyan-400/40 text-cyan-200 transition"
+          >
+            🎙️ {{ micReady ? 'Mic Armed' : 'Arm Microphone' }}
+          </button>
+
+          <button
+            @click="toggleSamplerRecord"
+            :class="[
+              'px-4 py-2 rounded-xl text-xs font-bold border transition flex items-center gap-2',
+              isSamplerRecording
+                ? 'bg-rose-600/30 border-rose-400 text-rose-100'
+                : 'bg-rose-950/50 hover:bg-rose-900/60 border-rose-500/40 text-rose-200'
+            ]"
+          >
+            <span class="w-2.5 h-2.5 rounded-full bg-rose-500" :class="isSamplerRecording ? 'animate-ping' : ''"></span>
+            {{ isSamplerRecording ? 'Stop Capture' : 'Record Sample' }}
+          </button>
+
+          <button
+            @click="auditionSample"
+            :disabled="!samplerBuffer"
+            class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-emerald-500/15 hover:bg-emerald-500/25 disabled:opacity-40 border border-emerald-400/40 text-emerald-200 transition"
+          >
+            ▶ Audition Trim
+          </button>
+
+          <div class="flex-1"></div>
+
+          <!-- No-Mic Studio Demo Sample Generators -->
+          <button
+            @click="generateDemoSample('bark')"
+            class="px-3 py-2 rounded-xl text-xs font-semibold bg-mahogany-800 hover:bg-mahogany-700 border border-brass-400/35 text-brass-200 transition"
+          >
+            🐶 Demo: Dog Bark
+          </button>
+          <button
+            @click="generateDemoSample('owl')"
+            class="px-3 py-2 rounded-xl text-xs font-semibold bg-mahogany-800 hover:bg-mahogany-700 border border-brass-400/35 text-brass-200 transition"
+          >
+            🦉 Demo: Owl Hoot
+          </button>
+        </div>
+
+        <!-- Waveform Display Canvas + Trim Sliders -->
+        <div class="space-y-3">
+          <div class="relative h-32 rounded-xl bg-obsidian-950 border border-slate-800 overflow-hidden">
+            <canvas ref="waveformCanvasRef" class="block w-full h-full"></canvas>
+            <div v-if="!samplerBuffer" class="absolute inset-0 flex items-center justify-center text-xs font-mono text-slate-500">
+              No sample loaded — Record via Mic or click a Demo Sample button above
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="flex items-center gap-2">
+              <label class="text-xs font-mono text-slate-400 whitespace-nowrap">
+                START <span class="text-cyan-300">{{ Math.round(trimStart * 100) }}%</span>
+              </label>
+              <input
+                type="range"
+                min="0"
+                max="0.95"
+                step="0.01"
+                v-model.number="trimStart"
+                @input="enforceTrimBounds('start')"
+                class="studio-slider flex-1"
+              />
+            </div>
+            <div class="flex items-center gap-2">
+              <label class="text-xs font-mono text-slate-400 whitespace-nowrap">
+                END <span class="text-cyan-300">{{ Math.round(trimEnd * 100) }}%</span>
+              </label>
+              <input
+                type="range"
+                min="0.05"
+                max="1"
+                step="0.01"
+                v-model.number="trimEnd"
+                @input="enforceTrimBounds('end')"
+                class="studio-slider flex-1"
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT: CUSTOM ANIMAL ONBOARDING FORM (5 cols) -->
+      <div class="lg:col-span-5 rack-panel rounded-2xl border border-brass-400/30 p-4 sm:p-5 flex flex-col justify-between space-y-4">
+        <div class="space-y-3.5">
+          <div class="border-b border-slate-800 pb-3">
+            <h3 class="font-serif text-lg font-bold text-brass-100">Onboard Custom Animal Chair</h3>
+            <p class="text-xs text-slate-400">Assign your recorded or demo sample to a chair on the Podium stage.</p>
+          </div>
+
+          <div>
+            <label class="block text-xs font-mono text-slate-400 mb-1">ANIMAL / SAMPLE NAME</label>
+            <input
+              v-model="customForm.name"
+              type="text"
+              placeholder="e.g. Barnaby the Labrador"
+              class="w-full px-3 py-2 rounded-xl bg-obsidian-950 border border-slate-700 text-sm text-brass-100 focus:outline-none focus:border-brass-400"
+            />
+          </div>
+
+          <div>
+            <label class="block text-xs font-mono text-slate-400 mb-1.5">ICON / EMOJI</label>
+            <div class="flex flex-wrap gap-1.5">
+              <button
+                v-for="em in emojiChoices"
+                :key="em"
+                @click="customForm.emoji = em"
+                :class="[
+                  'w-9 h-9 rounded-lg text-lg border transition flex items-center justify-center',
+                  customForm.emoji === em
+                    ? 'bg-brass-400/25 border-brass-400 scale-105'
+                    : 'bg-obsidian-950 border-slate-800 hover:border-slate-600'
+                ]"
+              >
+                {{ em }}
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-mono text-slate-400 mb-1">ORCHESTRAL CHAIR</label>
+              <select
+                v-model="customForm.role"
+                class="w-full px-3 py-2 rounded-xl bg-obsidian-950 border border-slate-700 text-xs sm:text-sm text-slate-200 focus:outline-none focus:border-brass-400"
+              >
+                <option value="Percussion">Percussion</option>
+                <option value="Drone">Drone</option>
+                <option value="Brass/Horn">Brass/Horn</option>
+                <option value="Woodwind">Woodwind</option>
+                <option value="Solo String">Solo String</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-xs font-mono text-slate-400 mb-1">PLAYBACK STYLE</label>
+              <select
+                v-model="customForm.playbackStyle"
+                class="w-full px-3 py-2 rounded-xl bg-obsidian-950 border border-slate-700 text-xs sm:text-sm text-slate-200 focus:outline-none focus:border-brass-400"
+              >
+                <option value="One-Shot on Beat">One-Shot on Beat</option>
+                <option value="Rhythmic Trigger">Rhythmic Trigger</option>
+                <option value="Sustained Loop">Sustained Loop</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <button
+          @click="addCustomAnimalToOrchestra"
+          :disabled="!samplerBuffer"
+          class="w-full py-3 rounded-xl font-bold text-sm bg-gradient-to-r from-cyan-400 to-emerald-400 text-obsidian-950 hover:brightness-110 disabled:opacity-40 transition shadow-lg active:scale-[0.99]"
+        >
+          ➕ Add to Orchestra Stage
+        </button>
+      </div>
+    </section>
+
+    <!-- ====================================================================== -->
+    <!-- TAB 4: PRO I/O (WEB MIDI, MINI-KEYBOARD, .MID & WAV EXPORT)            -->
+    <!-- ====================================================================== -->
+    <section v-show="activeTab === 'proio'" class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+
+      <!-- LEFT: WEB MIDI ROUTING & LIVE MINI-KEYBOARD (7 cols) -->
+      <div class="lg:col-span-7 rack-panel rounded-2xl border border-brass-400/30 p-4 sm:p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+          <div>
+            <h2 class="font-serif text-xl font-bold text-brass-100">Web MIDI Bridge &amp; Live Controller</h2>
+            <p class="text-xs text-slate-400">Play the orchestra from hardware MIDI keys or route each chair out on MIDI Channels 1–16.</p>
+          </div>
+          <button
+            @click="initWebMidi"
+            class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-obsidian-800 hover:bg-obsidian-700 border border-emerald-400/40 text-emerald-200 transition"
+          >
+            🔌 {{ midiConnected ? 'Rescan MIDI' : 'Connect Web MIDI' }}
+          </button>
+        </div>
+
+        <!-- MIDI Status Banner -->
+        <div class="px-3 py-2 rounded-xl bg-obsidian-950 border border-slate-800 text-xs font-mono text-slate-300">
+          STATUS: <span :class="midiConnected ? 'text-emerald-300' : 'text-amber-300'">{{ midiStatusMessage }}</span>
+        </div>
+
+        <!-- MIDI Input / Output Selectors -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] font-mono text-slate-400 mb-1">MIDI INPUT (PLAY ORCHESTRA LIVE)</label>
+            <select
+              v-model="selectedMidiInputId"
+              @change="bindMidiInput"
+              class="w-full px-3 py-2 rounded-xl bg-obsidian-950 border border-slate-700 text-xs text-slate-200 focus:outline-none focus:border-brass-400"
+            >
+              <option value="">— No Hardware Input —</option>
+              <option v-for="inp in midiInputs" :key="inp.id" :value="inp.id">{{ inp.name }}</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-mono text-slate-400 mb-1">MIDI OUTPUT (CH 1–16 + CC7 DYNAMICS)</label>
+            <select
+              v-model="selectedMidiOutputId"
+              class="w-full px-3 py-2 rounded-xl bg-obsidian-950 border border-slate-700 text-xs text-slate-200 focus:outline-none focus:border-brass-400"
+            >
+              <option value="">— No Hardware Output —</option>
+              <option v-for="out in midiOutputs" :key="out.id" :value="out.id">{{ out.name }}</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Clickable 1-Octave Studio Mini-Keyboard (C4 – C5) -->
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between text-[11px] font-mono text-slate-400">
+            <span>BUILT-IN LIVE TEST KEYBOARD (C4 – C5)</span>
+            <span class="text-brass-300">Triggers active chairs &amp; MIDI Out</span>
+          </div>
+          <div class="grid grid-cols-13 gap-1 bg-obsidian-950 p-2 rounded-xl border border-slate-800 overflow-x-auto">
+            <button
+              v-for="key in miniKeys"
+              :key="key.midi"
+              @mousedown="triggerLiveNote(key.midi, key.label)"
+              @touchstart.prevent="triggerLiveNote(key.midi, key.label)"
+              :class="[
+                'h-16 sm:h-20 rounded-lg border text-[10px] font-mono font-bold flex flex-col justify-end items-center pb-1.5 transition active:scale-95',
+                key.sharp
+                  ? 'bg-obsidian-900 border-slate-700 text-brass-300 hover:bg-obsidian-800'
+                  : 'bg-slate-200 border-slate-400 text-obsidian-950 hover:bg-brass-100'
+              ]"
+            >
+              {{ key.label }}
+            </button>
+          </div>
+        </div>
+
+        <!-- Live MIDI Event Monitor -->
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-mono text-slate-400">LIVE MIDI EVENT MONITOR</span>
+            <button @click="midiLogs = []" class="text-[10px] font-mono text-slate-500 hover:text-slate-300">Clear Log</button>
+          </div>
+          <div class="h-36 overflow-y-auto rounded-xl bg-obsidian-950 border border-slate-800 p-2.5 font-mono text-[11px] space-y-1">
+            <div v-if="midiLogs.length === 0" class="text-slate-600">
+              Waiting for MIDI notes... Play the sequencer, press a key above, or connect a MIDI controller.
+            </div>
+            <div v-for="(entry, i) in midiLogs" :key="i" class="flex items-center gap-2">
+              <span class="text-slate-500">{{ entry.time }}</span>
+              <span :class="entry.dir === 'IN' ? 'text-cyan-400' : 'text-emerald-400'" class="font-bold w-7">{{ entry.dir }}</span>
+              <span class="text-slate-200">{{ entry.msg }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT: MASTER WAV RECORDER & STUDIO EXPORTS (5 cols) -->
+      <div class="lg:col-span-5 rack-panel rounded-2xl border border-brass-400/30 p-4 sm:p-5 flex flex-col justify-between space-y-4">
+        <div class="space-y-4">
+          <div class="border-b border-slate-800 pb-3">
+            <h3 class="font-serif text-xl font-bold text-brass-100">Master Recording &amp; DAW Exports</h3>
+            <p class="text-xs text-slate-400">Export studio-ready 16-bit Stereo WAV audio, Standard MIDI Files, and Spectrogram visuals.</p>
+          </div>
+
+          <!-- WAV Master Recorder Box -->
+          <div class="rounded-xl bg-obsidian-950 border border-slate-800 p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-mono font-bold text-brass-200">POST-EQ STEREO WAV RECORDER</span>
+              <span class="font-mono text-sm font-bold" :class="isWavRecording ? 'text-rose-400' : 'text-slate-400'">
+                {{ formattedRecTime }}
+              </span>
+            </div>
+            <p class="text-[11px] text-slate-400">
+              Captures uncompressed 16-bit PCM Stereo RIFF WAV directly from the post-EQ master bus (zero external libraries).
+            </p>
+            <div class="flex flex-wrap gap-2">
+              <button
+                @click="toggleWavRecording"
+                :class="[
+                  'flex-1 py-2.5 px-3 rounded-xl text-xs font-bold border transition',
+                  isWavRecording
+                    ? 'bg-rose-600/30 border-rose-400 text-rose-100'
+                    : 'bg-rose-950/60 hover:bg-rose-900/60 border-rose-500/45 text-rose-200'
+                ]"
+              >
+                {{ isWavRecording ? '⏹ Stop Master Capture' : '● Start Master Capture' }}
+              </button>
+              <button
+                @click="downloadWav"
+                :disabled="!recordedWavUrl || isWavRecording"
+                class="flex-1 py-2.5 px-3 rounded-xl text-xs font-bold bg-cyan-500/20 hover:bg-cyan-500/30 disabled:opacity-40 border border-cyan-400/50 text-cyan-100 transition"
+              >
+                ⬇ Download Master (.wav)
+              </button>
+            </div>
+            <div v-if="recordedWavSizeKb > 0" class="text-[10px] font-mono text-emerald-300">
+              Last take ready: {{ recordedWavSizeKb }} KB • 16-bit Stereo PCM WAV
+            </div>
+          </div>
+
+          <!-- Standard MIDI File (.mid) & Spectrogram PNG Export -->
+          <div class="grid grid-cols-1 gap-2.5">
+            <button
+              @click="exportMidiFile"
+              class="w-full py-3 px-4 rounded-xl bg-obsidian-800 hover:bg-obsidian-700 border border-brass-400/40 text-left flex items-center justify-between transition"
+            >
+              <div>
+                <div class="text-xs font-bold text-brass-100">🎼 Export Standard MIDI File (.mid)</div>
+                <div class="text-[11px] text-slate-400">Downloads current 16-step sequence &amp; BPM for any DAW</div>
+              </div>
+              <span class="font-mono text-xs text-brass-300">⬇ .MID</span>
+            </button>
+
+            <button
+              @click="exportSpectrogramPng"
+              class="w-full py-3 px-4 rounded-xl bg-obsidian-800 hover:bg-obsidian-700 border border-cyan-400/35 text-left flex items-center justify-between transition"
+            >
+              <div>
+                <div class="text-xs font-bold text-cyan-100">📸 Export Bioacoustic Spectrogram (.png)</div>
+                <div class="text-[11px] text-slate-400">Captures current waterfall canvas for slides &amp; notes</div>
+              </div>
+              <span class="font-mono text-xs text-cyan-300">⬇ .PNG</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- MIDI Channel Map Reference -->
+        <div class="rounded-xl bg-obsidian-950/80 border border-slate-800 p-3 text-[10px] font-mono text-slate-400">
+          <div class="text-brass-300 font-bold mb-1">ORCHESTRA MIDI CHANNEL ROUTING</div>
+          <div class="grid grid-cols-2 gap-x-3 gap-y-0.5">
+            <div v-for="m in musicians" :key="m.id" class="truncate">
+              CH{{ m.midiChannel }}: {{ m.emoji }} {{ m.name }}
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- ==================== VUE 3 STUDIO APPLICATION ==================== -->
+  <script>
+    const { createApp, ref, reactive, computed, onMounted, onBeforeUnmount } = Vue;
+
+    /**
+     * Converts scientific pitch string ("C4", "F#5", "Bb3") to MIDI note number (0..127).
+     */
+    function noteToMidi(noteStr) {
+      if (!noteStr || noteStr === '-') return null;
+      const match = String(noteStr).trim().match(/^([A-Ga-g])([#b]?)(-?\d)$/);
+      if (!match) return null;
+      const map = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+      let semi = map[match[1].toUpperCase()];
+      if (match[2] === '#') semi += 1;
+      if (match[2] === 'b') semi -= 1;
+      const oct = parseInt(match[3], 10);
+      return Math.max(0, Math.min(127, (oct + 1) * 12 + semi));
+    }
+
+    function midiToFreq(midi) {
+      if (midi === null || midi === undefined) return null;
+      return 440 * Math.pow(2, (midi - 69) / 12);
+    }
+
+    function noteToFreq(noteStr) {
+      const m = noteToMidi(noteStr);
+      return m === null ? null : midiToFreq(m);
+    }
+
+    function normalizeToGridRow(noteStr) {
+      if (!noteStr || noteStr === '-') return null;
+      const match = String(noteStr).trim().match(/^([A-Ga-g])([#b]?)(-?\d)$/);
+      if (!match) return null;
+      const letter = match[1].toUpperCase();
+      const oct = parseInt(match[3], 10);
+      if (letter === 'C' && oct >= 5) return 'C5';
+      return `${letter}4`;
+    }
+
+    /**
+     * Encodes stereo Float32Array chunks into a standard 16-bit PCM RIFF WAV Blob.
+     */
+    function encodeStereoWav(leftChunks, rightChunks, sampleRate) {
+      const totalSamples = leftChunks.reduce((acc, arr) => acc + arr.length, 0);
+      const buffer = new ArrayBuffer(44 + totalSamples * 4);
+      const view = new DataView(buffer);
+
+      const writeStr = (offset, str) => {
+        for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
+      };
+
+      writeStr(0, 'RIFF');
+      view.setUint32(4, 36 + totalSamples * 4, true);
+      writeStr(8, 'WAVE');
+      writeStr(12, 'fmt ');
+      view.setUint32(16, 16, true); // PCM chunk size
+      view.setUint16(20, 1, true);  // PCM format
+      view.setUint16(22, 2, true);  // Stereo
+      view.setUint32(24, sampleRate, true);
+      view.setUint32(28, sampleRate * 4, true); // ByteRate = sampleRate * channels * bytesPerSample
+      view.setUint16(32, 4, true);  // BlockAlign
+      view.setUint16(34, 16, true); // BitsPerSample
+      writeStr(36, 'data');
+      view.setUint32(40, totalSamples * 4, true);
+
+      let offset = 44;
+      for (let c = 0; c < leftChunks.length; c++) {
+        const L = leftChunks[c];
+        const R = rightChunks[c];
+        for (let i = 0; i < L.length; i++) {
+          const sL = Math.max(-1, Math.min(1, L[i]));
+          const sR = Math.max(-1, Math.min(1, R[i]));
+          view.setInt16(offset, sL < 0 ? sL * 0x8000 : sL * 0x7fff, true);
+          offset += 2;
+          view.setInt16(offset, sR < 0 ? sR * 0x8000 : sR * 0x7fff, true);
+          offset += 2;
+        }
+      }
+      return new Blob([view], { type: 'audio/wav' });
+    }
+
+    /**
+     * Generates a valid Standard MIDI File (.mid, Format 0) from a 16-step sequence & BPM.
+     */
+    function buildStandardMidiFile(seqNotes, bpmValue) {
+      const ppq = 480;
+      const stepTicks = ppq / 2; // 8th-note grid
+      const tempoUs = Math.round(60000000 / bpmValue);
+
+      const writeVLQ = (val) => {
+        let bytes = [val & 0x7f];
+        let v = val >> 7;
+        while (v > 0) {
+          bytes.unshift((v & 0x7f) | 0x80);
+          v >>= 7;
+        }
+        return bytes;
+      };
+
+      const trackEvents = [];
+      // Tempo meta-event (FF 51 03 tt tt tt)
+      trackEvents.push(0x00, 0xff, 0x51, 0x03, (tempoUs >> 16) & 0xff, (tempoUs >> 8) & 0xff, tempoUs & 0xff);
+      // Track Name meta-event
+      const tName = 'Bioacoustic Philharmonic';
+      trackEvents.push(0x00, 0xff, 0x03, tName.length, ...Array.from(tName).map(c => c.charCodeAt(0)));
+
+      let pendingDelta = 0;
+      // Repeat the 16-step bar twice so DAW import feels musical immediately
+      for (let rep = 0; rep < 2; rep++) {
+        for (let i = 0; i < seqNotes.length; i++) {
+          const midi = noteToMidi(seqNotes[i]);
+          if (midi !== null) {
+            trackEvents.push(...writeVLQ(pendingDelta), 0x90, midi, 100);
+            const noteLen = Math.round(stepTicks * 0.85);
+            trackEvents.push(...writeVLQ(noteLen), 0x80, midi, 0);
+            pendingDelta = stepTicks - noteLen;
+          } else {
+            pendingDelta += stepTicks;
+          }
+        }
+      }
+      // End of Track (FF 2F 00)
+      trackEvents.push(...writeVLQ(pendingDelta), 0xff, 0x2f, 0x00);
+
+      const header = [
+        0x4d, 0x54, 0x68, 0x64, // MThd
+        0x00, 0x00, 0x00, 0x06, // header len
+        0x00, 0x00,             // format 0
+        0x00, 0x01,             // 1 track
+        (ppq >> 8) & 0xff, ppq & 0xff,
+      ];
+      const len = trackEvents.length;
+      const trackHeader = [
+        0x4d, 0x54, 0x72, 0x6b, // MTrk
+        (len >> 24) & 0xff, (len >> 16) & 0xff, (len >> 8) & 0xff, len & 0xff,
+      ];
+      return new Blob([new Uint8Array([...header, ...trackHeader, ...trackEvents])], { type: 'audio/midi' });
+    }
+
+    createApp({
+      setup() {
+        // ==================== CORE STUDIO STATE ====================
+        const activeTab = ref('podium'); // 'podium' | 'eq' | 'sampler' | 'proio'
+        const audioEngineActive = ref(false);
+        const isPlaying = ref(false);
+        const bpm = ref(108);
+        const masterVolume = ref(0.8);
+        const tuningMode = ref('strict'); // 'strict' | 'chromatic'
+        const conductMode = ref('toggle'); // 'toggle' | 'baton'
+        const batDetectorOn = ref(false);
+        const currentStep = ref(0);
+        const activePresetId = ref('stayin-alive');
+        const statusToast = ref('');
+        const batonDynamics = ref(0.85);
+        const hoveredMusicianId = ref(null);
+
+        // Stereo Master VU Levels
+        const masterVuL = ref(0);
+        const masterVuR = ref(0);
+
+        const gridNotes = ['C5', 'B4', 'A4', 'G4', 'F4', 'E4', 'D4', 'C4'];
+
+        const presets = [
+          {
+            id: 'stayin-alive',
+            name: "Stayin' Alive",
+            icon: '🪩',
+            bpm: 104,
+            notes: ['A4', 'B4', 'C5', '-', 'A4', '-', 'G4', '-', 'A4', 'B4', 'C5', '-', 'A4', 'G4', 'E4', '-'],
+          },
+          {
+            id: 'dawn-chorus',
+            name: 'Dawn Chorus',
+            icon: '🌅',
+            bpm: 120,
+            notes: ['E4', 'G4', 'B4', 'C5', 'B4', 'G4', '-', 'A4', 'G4', 'E4', 'D4', 'E4', 'G4', '-', 'C5', '-'],
+          },
+          {
+            id: 'ode-to-joy',
+            name: 'Ode to Joy',
+            icon: '🎼',
+            bpm: 116,
+            notes: ['E4', 'E4', 'F4', 'G4', 'G4', 'F4', 'E4', 'D4', 'C4', 'C4', 'D4', 'E4', 'E4', '-', 'D4', 'D4'],
+          },
+          {
+            id: 'midnight-rainforest',
+            name: 'Midnight Rainforest',
+            icon: '🌙',
+            bpm: 84,
+            notes: ['E4', '-', '-', 'G4', '-', '-', 'B4', '-', 'A4', '-', '-', '-', 'E4', '-', '-', '-'],
+          },
+        ];
+
+        const sequence = ref([...presets[0].notes]);
+        const tuneInputText = ref(presets[0].notes.join(' '));
+
+        // 9 Core Bioacoustic Musicians (plus dynamic custom chairs appended here)
+        const musicians = reactive([
+          { id: 'nightingale', name: 'Nightingale', role: 'Concertmaster (First Violin)', emoji: '🐦', learningType: 'Vocal Learner', row: 'front', active: true, solo: false, activity: 0, color: '#facc15', lastState: 'Standing by', midiChannel: 1, isCustom: false },
+          { id: 'mouse', name: "Alston's Singing Mouse", role: 'Piccolo', emoji: '🐭', learningType: 'Innate', row: 'front', active: true, solo: false, activity: 0, color: '#f472b6', lastState: 'Standing by', midiChannel: 2, isCustom: false },
+          { id: 'gibbon', name: 'Gibbon', role: 'French Horn', emoji: '🐒', learningType: 'Innate', row: 'middle', active: true, solo: false, activity: 0, color: '#fb923c', lastState: 'Standing by', midiChannel: 3, isCustom: false },
+          { id: 'dog', name: 'New Guinea Singing Dog', role: 'Slide Trombone / Theremin', emoji: '🐕', learningType: 'Innate', row: 'middle', active: true, solo: false, activity: 0, color: '#f59e0b', lastState: 'Standing by', midiChannel: 4, isCustom: false },
+          { id: 'bat', name: 'Greater Sac-Winged Bat', role: 'E-flat Clarinet', emoji: '🦇', learningType: 'Vocal Learner', row: 'middle', active: false, solo: false, activity: 0, color: '#34d399', lastState: 'Standing by', midiChannel: 5, isCustom: false },
+          { id: 'midshipman', name: 'Plainfin Midshipman', role: 'Contrabassoon / Bass Drone', emoji: '🐟', learningType: 'Innate', row: 'back-tank', active: false, solo: false, activity: 0, color: '#22d3ee', lastState: 'Standing by', midiChannel: 6, isCustom: false },
+          { id: 'whale', name: 'Humpback Whale', role: 'Pipe Organ / Contrabass', emoji: '🐋', learningType: 'Vocal Learner', row: 'back-tank', active: true, solo: false, activity: 0, color: '#38bdf8', lastState: 'Standing by', midiChannel: 7, isCustom: false },
+          { id: 'frog', name: 'Túngara Frog', role: 'Timpani & Woodblocks', emoji: '🐸', learningType: 'Innate', row: 'middle', active: true, solo: false, activity: 0, color: '#4ade80', lastState: 'Standing by', midiChannel: 8, isCustom: false },
+          { id: 'cricket', name: 'Field Cricket', role: 'Percussion / Metronome', emoji: '🦗', learningType: 'Innate', row: 'back-right', active: true, solo: false, activity: 0, color: '#a3e635', lastState: 'Standing by', midiChannel: 9, isCustom: false },
+        ]);
+
+        const backTankMusicians = computed(() => musicians.filter(m => m.row === 'back-tank'));
+        const backRightMusicians = computed(() => musicians.filter(m => m.row === 'back-right'));
+        const middleArcMusicians = computed(() => musicians.filter(m => m.row === 'middle'));
+        const frontArcMusicians = computed(() => musicians.filter(m => m.row === 'front'));
+        const customMusicians = computed(() => musicians.filter(m => m.isCustom));
+
+        const rackTabs = computed(() => [
+          { id: 'podium', label: 'The Podium', icon: '🎻', badge: `${musicians.length}` },
+          { id: 'eq', label: '10-Band Graphic EQ', icon: '🎚️', badge: eqBypassed.value ? 'BYP' : 'ON' },
+          { id: 'sampler', label: 'Bio-Sampler & Preamp', icon: '🎙️', badge: customMusicians.value.length ? `+${customMusicians.value.length}` : null },
+          { id: 'proio', label: 'Pro I/O (MIDI & Export)', icon: '🎛️', badge: midiConnected.value ? 'MIDI' : null },
+        ]);
+
+        const anySolo = computed(() => musicians.some(m => m.solo));
+
+        const dynamicMarking = computed(() => {
+          const d = batonDynamics.value;
+          if (d < 0.25) return 'pp';
+          if (d < 0.45) return 'mp';
+          if (d < 0.68) return 'mf';
+          if (d < 0.85) return 'f';
+          return 'ff';
+        });
+
+        function isMusicianAudible(m) {
+          if (conductMode.value === 'baton') return hoveredMusicianId.value === m.id;
+          if (anySolo.value) return m.solo;
+          return m.active;
+        }
+
+        const isFrogNervous = computed(() => {
+          const bat = musicians.find(m => m.id === 'bat');
+          if (!bat) return false;
+          const batOn = conductMode.value === 'baton'
+            ? hoveredMusicianId.value === 'bat'
+            : (anySolo.value ? bat.solo : bat.active);
+          return tuningMode.value === 'strict' && batOn;
+        });
+
+        // ==================== 10-BAND GRAPHIC EQ STATE ====================
+        const eqBypassed = ref(false);
+        const activeEqPresetId = ref('flat');
+        const eqBands = reactive([
+          { freq: 31, label: '31 Hz', type: 'lowshelf', gain: 0, niche: 'Whale Sub' },
+          { freq: 62, label: '62 Hz', type: 'peaking', gain: 0, niche: 'Whale Fund.' },
+          { freq: 125, label: '125 Hz', type: 'peaking', gain: 0, niche: 'Midshipman' },
+          { freq: 250, label: '250 Hz', type: 'peaking', gain: 0, niche: 'Warmth' },
+          { freq: 500, label: '500 Hz', type: 'peaking', gain: 0, niche: 'Frog / Gibbon' },
+          { freq: 1000, label: '1 kHz', type: 'peaking', gain: 0, niche: 'Singing Dog' },
+          { freq: 2000, label: '2 kHz', type: 'peaking', gain: 0, niche: 'Nightingale' },
+          { freq: 4000, label: '4 kHz', type: 'peaking', gain: 0, niche: 'Mouse / Cricket' },
+          { freq: 8000, label: '8 kHz', type: 'peaking', gain: 0, niche: 'Air / Shimmer' },
+          { freq: 16000, label: '16 kHz', type: 'highshelf', gain: 0, niche: 'Bat Ultra.' },
+        ]);
+
+        const eqPresets = [
+          { id: 'flat', name: 'Flat', gains: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0] },
+          { id: 'ocean', name: 'Deep Ocean Bass', gains: [8, 7, 5, 2, -1, -2, -2, -3, -4, -5] },
+          { id: 'canopy', name: 'Canopy Clarity', gains: [-4, -3, -1, 0, 2, 3.5, 5, 4.5, 3, 1] },
+          { id: 'ultrasonic', name: 'Ultrasonic Focus', gains: [-6, -5, -4, -3, -2, 0, 2, 5, 8, 10] },
+          { id: 'hall', name: 'Warm Concert Hall', gains: [3, 2.5, 2, 1.5, 0, -0.5, 1, 2, 2.5, 1.5] },
+        ];
+
+        const eqCurvePoints = computed(() => {
+          return eqBands.map((b, i) => {
+            const x = 40 + (i / 9) * 920;
+            const y = 60 - (b.gain / 12) * 44;
+            return { x, y };
+          });
+        });
+
+        const eqCurveStrokePath = computed(() => {
+          const pts = eqCurvePoints.value;
+          return pts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ');
+        });
+
+        const eqCurveFillPath = computed(() => {
+          const pts = eqCurvePoints.value;
+          const stroke = pts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ');
+          return `${stroke} L ${pts[pts.length - 1].x.toFixed(1)} 60 L ${pts[0].x.toFixed(1)} 60 Z`;
+        });
+
+        // ==================== BIO-SAMPLER & PREAMP STATE ====================
+        const preampGainDb = ref(6);
+        const preampPad = ref(false);
+        const preampHpf = ref(true);
+        const micReady = ref(false);
+        const micStatus = ref('Mic Disarmed');
+        const micLevel = ref(0);
+        const micClip = ref(false);
+        const isSamplerRecording = ref(false);
+        const samplerBuffer = ref(null);
+        const trimStart = ref(0);
+        const trimEnd = ref(1);
+        const waveformCanvasRef = ref(null);
+
+        const emojiChoices = ['🦉', '🐶', '🐱', '🐴', '🐺', '🦜', '🦭', '🐘', '🦆', '🦁'];
+        const customForm = reactive({
+          name: 'Studio Barn Owl',
+          emoji: '🦉',
+          role: 'Woodwind',
+          playbackStyle: 'One-Shot on Beat',
+        });
+
+        // ==================== WAV RECORDER & WEB MIDI STATE ====================
+        const isWavRecording = ref(false);
+        const wavRecSeconds = ref(0);
+        const recordedWavUrl = ref('');
+        const recordedWavSizeKb = ref(0);
+        let wavRecTimer = null;
+        let wavLeftChunks = [];
+        let wavRightChunks = [];
+
+        const formattedRecTime = computed(() => {
+          const m = String(Math.floor(wavRecSeconds.value / 60)).padStart(2, '0');
+          const s = String(wavRecSeconds.value % 60).padStart(2, '0');
+          return `${m}:${s}`;
+        });
+
+        const midiConnected = ref(false);
+        const midiStatusMessage = ref('Not connected — Click "Connect Web MIDI" or use the built-in keyboard below.');
+        const midiInputs = ref([]);
+        const midiOutputs = ref([]);
+        const selectedMidiInputId = ref('');
+        const selectedMidiOutputId = ref('');
+        const midiLogs = ref([]);
+        let midiAccessObj = null;
+
+        const miniKeys = [
+          { midi: 60, label: 'C4', sharp: false },
+          { midi: 61, label: 'C#', sharp: true },
+          { midi: 62, label: 'D4', sharp: false },
+          { midi: 63, label: 'D#', sharp: true },
+          { midi: 64, label: 'E4', sharp: false },
+          { midi: 65, label: 'F4', sharp: false },
+          { midi: 66, label: 'F#', sharp: true },
+          { midi: 67, label: 'G4', sharp: false },
+          { midi: 68, label: 'G#', sharp: true },
+          { midi: 69, label: 'A4', sharp: false },
+          { midi: 70, label: 'A#', sharp: true },
+          { midi: 71, label: 'B4', sharp: false },
+          { midi: 72, label: 'C5', sharp: false },
+        ];
+
+        // ==================== WEB AUDIO ENGINE ====================
+        let audioCtx = null;
+        let instrumentBus = null;
+        let eqInput = null;
+        let eqNodes = [];
+        let eqWetGain = null;
+        let eqBypassGain = null;
+        let masterGain = null;
+        let compressor = null;
+        let analyser = null;
+        let analyserL = null;
+        let analyserR = null;
+        let reverbSend = null;
+        let noiseBuffer = null;
+        let wavRecorderNode = null;
+        let midshipmanDrone = null;
+
+        // Custom Loop Audio Nodes Map
+        const customLoopNodes = new Map();
+
+        // Microphone Preamp Nodes
+        let micStream = null;
+        let micPadGain = null;
+        let micHpfFilter = null;
+        let micPreampGain = null;
+        let micAnalyser = null;
+        let micCaptureNode = null;
+        let micRecordedChunks = [];
+
+        let stepTimer = null;
+        let lastPlayedMidi = 69;
+        let whalePhase = 0;
+
+        function ensureAudio() {
+          try {
+            if (!audioCtx) {
+              const AudioCtx = window.AudioContext || window.webkitAudioContext;
+              audioCtx = new AudioCtx();
+              const now = audioCtx.currentTime;
+
+              // Instrument Mix Bus + Concert Hall Reverb
+              instrumentBus = audioCtx.createGain();
+              instrumentBus.gain.setValueAtTime(1.0, now);
+
+              const reverb = createConcertHallReverb(audioCtx, 2.1, 2.7);
+              reverbSend = audioCtx.createGain();
+              reverbSend.gain.setValueAtTime(0.25, now);
+              reverbSend.connect(reverb);
+              reverb.connect(instrumentBus);
+
+              // 10-Band Series Biquad EQ with Click-Free Bypass Parallel Path
+              eqInput = audioCtx.createGain();
+              eqWetGain = audioCtx.createGain();
+              eqBypassGain = audioCtx.createGain();
+              eqWetGain.gain.setValueAtTime(eqBypassed.value ? 0.0 : 1.0, now);
+              eqBypassGain.gain.setValueAtTime(eqBypassed.value ? 1.0 : 0.0, now);
+
+              instrumentBus.connect(eqInput);
+              eqInput.connect(eqBypassGain);
+
+              eqNodes = eqBands.map((b) => {
+                const f = audioCtx.createBiquadFilter();
+                f.type = b.type;
+                f.frequency.setValueAtTime(b.freq, now);
+                f.Q.setValueAtTime(1.4, now);
+                f.gain.setValueAtTime(b.gain, now);
+                return f;
+              });
+
+              eqInput.connect(eqNodes[0]);
+              for (let i = 0; i < eqNodes.length - 1; i++) {
+                eqNodes[i].connect(eqNodes[i + 1]);
+              }
+              eqNodes[eqNodes.length - 1].connect(eqWetGain);
+
+              // Master Gain & Bus Compressor
+              masterGain = audioCtx.createGain();
+              masterGain.gain.setValueAtTime(masterVolume.value, now);
+              eqWetGain.connect(masterGain);
+              eqBypassGain.connect(masterGain);
+
+              compressor = audioCtx.createDynamicsCompressor();
+              compressor.threshold.setValueAtTime(-12, now);
+              compressor.knee.setValueAtTime(18, now);
+              compressor.ratio.setValueAtTime(5.5, now);
+              compressor.attack.setValueAtTime(0.005, now);
+              compressor.release.setValueAtTime(0.15, now);
+              masterGain.connect(compressor);
+
+              // Spectrogram Analyser
+              analyser = audioCtx.createAnalyser();
+              analyser.fftSize = 2048;
+              analyser.smoothingTimeConstant = 0.72;
+              compressor.connect(analyser);
+              analyser.connect(audioCtx.destination);
+
+              // Stereo VU Splitter
+              const splitter = audioCtx.createChannelSplitter(2);
+              analyserL = audioCtx.createAnalyser();
+              analyserR = audioCtx.createAnalyser();
+              analyserL.fftSize = 256;
+              analyserR.fftSize = 256;
+              compressor.connect(splitter);
+              splitter.connect(analyserL, 0);
+              splitter.connect(analyserR, 1);
+
+              // Stereo PCM WAV Recorder Tap (Post-EQ & Post-Compressor)
+              wavRecorderNode = audioCtx.createScriptProcessor(4096, 2, 2);
+              wavRecorderNode.onaudioprocess = (e) => {
+                if (!isWavRecording.value) return;
+                wavLeftChunks.push(new Float32Array(e.inputBuffer.getChannelData(0)));
+                wavRightChunks.push(new Float32Array(e.inputBuffer.getChannelData(1)));
+              };
+              const silentRecOut = audioCtx.createGain();
+              silentRecOut.gain.setValueAtTime(0, now);
+              compressor.connect(wavRecorderNode);
+              wavRecorderNode.connect(silentRecOut);
+              silentRecOut.connect(audioCtx.destination);
+
+              // Reusable White Noise Buffer
+              const bSize = audioCtx.sampleRate;
+              noiseBuffer = audioCtx.createBuffer(1, bSize, audioCtx.sampleRate);
+              const nData = noiseBuffer.getChannelData(0);
+              for (let i = 0; i < bSize; i++) nData[i] = Math.random() * 2 - 1;
+
+              initMidshipmanDrone();
+            }
+
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            audioEngineActive.value = true;
+          } catch (err) {
+            console.error('Audio initialization error:', err);
+            flashToast('Unable to start Web Audio engine: ' + err.message);
+          }
+        }
+
+        function toggleAudioEngine() {
+          if (!audioCtx) {
+            ensureAudio();
+            flashToast('Bioacoustic DSP Engine Online.');
+            return;
+          }
+          if (audioEngineActive.value) {
+            isPlaying.value = false;
+            stopSequencer();
+            audioCtx.suspend();
+            audioEngineActive.value = false;
+            flashToast('Audio Engine Suspended.');
+          } else {
+            audioCtx.resume();
+            audioEngineActive.value = true;
+            flashToast('Audio Engine Resumed.');
+          }
+        }
+
+        function createConcertHallReverb(ctx, duration, decay) {
+          const length = Math.floor(ctx.sampleRate * duration);
+          const impulse = ctx.createBuffer(2, length, ctx.sampleRate);
+          for (let ch = 0; ch < 2; ch++) {
+            const d = impulse.getChannelData(ch);
+            for (let i = 0; i < length; i++) {
+              d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / length, decay) * 0.45;
+            }
+          }
+          const conv = ctx.createConvolver();
+          conv.buffer = impulse;
+          return conv;
+        }
+
+        function updateMasterVolume() {
+          if (audioCtx && masterGain) {
+            masterGain.gain.setTargetAtTime(masterVolume.value, audioCtx.currentTime, 0.03);
+          }
+        }
+
+        // ==================== EQ CONTROLS ====================
+        function updateEqBand(idx) {
+          activeEqPresetId.value = null;
+          if (audioCtx && eqNodes[idx]) {
+            eqNodes[idx].gain.setTargetAtTime(eqBands[idx].gain, audioCtx.currentTime, 0.02);
+          }
+        }
+
+        function toggleEqBypass() {
+          eqBypassed.value = !eqBypassed.value;
+          if (audioCtx && eqWetGain && eqBypassGain) {
+            const now = audioCtx.currentTime;
+            eqWetGain.gain.setTargetAtTime(eqBypassed.value ? 0.0 : 1.0, now, 0.025);
+            eqBypassGain.gain.setTargetAtTime(eqBypassed.value ? 1.0 : 0.0, now, 0.025);
+          }
+          flashToast(eqBypassed.value ? '10-Band Graphic EQ Bypassed.' : '10-Band Graphic EQ Engaged.');
+        }
+
+        function applyEqPreset(preset) {
+          activeEqPresetId.value = preset.id;
+          preset.gains.forEach((g, idx) => {
+            eqBands[idx].gain = g;
+            if (audioCtx && eqNodes[idx]) {
+              eqNodes[idx].gain.setTargetAtTime(g, audioCtx.currentTime, 0.03);
+            }
+          });
+          if (eqBypassed.value) toggleEqBypass();
+          flashToast(`EQ Preset Loaded: ${preset.name}`);
+        }
+
+        // ==================== ANIMAL SYNTHESIS PATCHES ====================
+        function getDynamicsGain() {
+          return conductMode.value === 'baton' ? (0.25 + 0.75 * batonDynamics.value) : 0.85;
+        }
+
+        function initMidshipmanDrone() {
+          const now = audioCtx.currentTime;
+          const osc1 = audioCtx.createOscillator();
+          const osc2 = audioCtx.createOscillator();
+          const amLfo = audioCtx.createOscillator();
+          const amDepth = audioCtx.createGain();
+          const filter = audioCtx.createBiquadFilter();
+          const outGain = audioCtx.createGain();
+          const mix = audioCtx.createGain();
+
+          osc1.type = 'sawtooth';
+          osc1.frequency.setValueAtTime(98, now);
+          osc2.type = 'sine';
+          osc2.frequency.setValueAtTime(196, now);
+          amLfo.frequency.setValueAtTime(32, now);
+          amDepth.gain.setValueAtTime(0.06, now);
+
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(340, now);
+          filter.Q.setValueAtTime(2.4, now);
+          mix.gain.setValueAtTime(0.5, now);
+          outGain.gain.setValueAtTime(0.0001, now);
+
+          osc1.connect(mix);
+          osc2.connect(mix);
+          amLfo.connect(amDepth);
+          amDepth.connect(mix.gain);
+          mix.connect(filter);
+          filter.connect(outGain);
+          outGain.connect(instrumentBus);
+
+          osc1.start(now);
+          osc2.start(now);
+          amLfo.start(now);
+          midshipmanDrone = { osc1, osc2, outGain };
+        }
+
+        function updateMidshipmanDrone(targetFreq = null) {
+          if (!audioCtx || !midshipmanDrone) return;
+          const m = musicians.find(x => x.id === 'midshipman');
+          const now = audioCtx.currentTime;
+          const shouldDrone = (conductMode.value === 'baton' && hoveredMusicianId.value === 'midshipman')
+            || (conductMode.value === 'toggle' && isPlaying.value && isMusicianAudible(m));
+
+          const dyn = conductMode.value === 'baton' ? batonDynamics.value : 0.85;
+          midshipmanDrone.outGain.gain.setTargetAtTime(shouldDrone ? 0.23 * dyn : 0.0001, now, 0.08);
+
+          if (shouldDrone) {
+            const baseF = (tuningMode.value === 'chromatic' && targetFreq)
+              ? Math.max(65, Math.min(165, targetFreq / 4))
+              : 98;
+            midshipmanDrone.osc1.frequency.setTargetAtTime(baseF, now, 0.08);
+            midshipmanDrone.osc2.frequency.setTargetAtTime(baseF * 2, now, 0.08);
+            m.activity = Math.max(m.activity, 0.78 * dyn);
+            m.lastState = tuningMode.value === 'chromatic' ? `Quantised (${Math.round(baseF)} Hz)` : 'Droning (98 Hz)';
+          } else {
+            m.lastState = 'Standing by';
+          }
+        }
+
+        function playNightingale(freq, dur, midiNote) {
+          if (!audioCtx || !freq) return;
+          const m = musicians.find(x => x.id === 'nightingale');
+          const now = audioCtx.currentTime;
+          const dyn = getDynamicsGain();
+          const birdF = freq * 4;
+
+          const carrier = audioCtx.createOscillator();
+          const mod = audioCtx.createOscillator();
+          const modGain = audioCtx.createGain();
+          const env = audioCtx.createGain();
+
+          carrier.type = 'sine';
+          carrier.frequency.setValueAtTime(birdF * 0.94, now);
+          carrier.frequency.exponentialRampToValueAtTime(birdF, now + 0.024);
+          carrier.frequency.exponentialRampToValueAtTime(birdF * 1.02, now + dur * 0.7);
+          mod.frequency.setValueAtTime(34, now);
+          modGain.gain.setValueAtTime(birdF * 0.055, now);
+
+          env.gain.setValueAtTime(0.0001, now);
+          env.gain.linearRampToValueAtTime(0.17 * dyn, now + 0.014);
+          env.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+          mod.connect(modGain);
+          modGain.connect(carrier.frequency);
+          carrier.connect(env);
+          env.connect(instrumentBus);
+          env.connect(reverbSend);
+
+          carrier.start(now);
+          mod.start(now);
+          carrier.stop(now + dur + 0.02);
+          mod.stop(now + dur + 0.02);
+
+          m.activity = Math.min(1, 0.9 * dyn);
+          m.lastState = 'Singing melody';
+          sendMidiNoteOut(m, midiNote, Math.round(dyn * 115), dur * 900);
+        }
+
+        function playSingingMouse(scoreFreq, dur, midiNote) {
+          if (!audioCtx) return;
+          const m = musicians.find(x => x.id === 'mouse');
+          const now = audioCtx.currentTime;
+          const dyn = getDynamicsGain();
+          const numPips = 5;
+          const pipStep = Math.min(0.042, dur / numPips);
+          const baseF = (tuningMode.value === 'chromatic' && scoreFreq)
+            ? scoreFreq * 6
+            : 3250 + Math.random() * 480;
+
+          for (let i = 0; i < numPips; i++) {
+            const t = now + i * pipStep;
+            const osc = audioCtx.createOscillator();
+            const env = audioCtx.createGain();
+            const f = Math.min(7400, baseF * (1 - i * 0.05));
+            osc.frequency.setValueAtTime(f * 1.08, t);
+            osc.frequency.exponentialRampToValueAtTime(f * 0.88, t + pipStep * 0.75);
+            env.gain.setValueAtTime(0.0001, t);
+            env.gain.linearRampToValueAtTime(0.11 * dyn, t + 0.005);
+            env.gain.exponentialRampToValueAtTime(0.0001, t + pipStep * 0.8);
+            osc.connect(env);
+            env.connect(instrumentBus);
+            osc.start(t);
+            osc.stop(t + pipStep);
+          }
+          m.activity = Math.min(1, 0.86 * dyn);
+          m.lastState = 'Trilling (turn)';
+          sendMidiNoteOut(m, midiNote || 84, Math.round(dyn * 100), dur * 800);
+        }
+
+        function playGibbon(scoreFreq, dur, midiNote) {
+          if (!audioCtx) return;
+          const m = musicians.find(x => x.id === 'gibbon');
+          const now = audioCtx.currentTime;
+          const dyn = getDynamicsGain();
+          const arcDur = Math.max(0.38, dur * 1.8);
+          const startF = (tuningMode.value === 'chromatic' && scoreFreq) ? scoreFreq * 0.75 : 330;
+          const peakF = (tuningMode.value === 'chromatic' && scoreFreq) ? scoreFreq * 1.5 : 740;
+
+          [0, 0.09].forEach((delay, idx) => {
+            const t = now + delay;
+            const osc = audioCtx.createOscillator();
+            const filter = audioCtx.createBiquadFilter();
+            const env = audioCtx.createGain();
+            osc.type = idx === 0 ? 'triangle' : 'sine';
+            const ratio = idx === 0 ? 1 : 1.25;
+            osc.frequency.setValueAtTime(startF * ratio, t);
+            osc.frequency.exponentialRampToValueAtTime(peakF * ratio, t + arcDur * 0.65);
+            osc.frequency.exponentialRampToValueAtTime(startF * 1.15 * ratio, t + arcDur);
+            filter.type = 'bandpass';
+            filter.frequency.setValueAtTime(peakF * ratio, t);
+            filter.Q.setValueAtTime(2.2, t);
+            env.gain.setValueAtTime(0.0001, t);
+            env.gain.linearRampToValueAtTime((idx === 0 ? 0.22 : 0.11) * dyn, t + 0.06);
+            env.gain.exponentialRampToValueAtTime(0.0001, t + arcDur);
+            osc.connect(filter);
+            filter.connect(env);
+            env.connect(instrumentBus);
+            env.connect(reverbSend);
+            osc.start(t);
+            osc.stop(t + arcDur + 0.03);
+          });
+          m.activity = Math.min(1, 0.9 * dyn);
+          m.lastState = 'Morning duet';
+          sendMidiNoteOut(m, midiNote || 64, Math.round(dyn * 105), arcDur * 900);
+        }
+
+        function playSingingDog(scoreFreq, dur, midiNote) {
+          if (!audioCtx) return;
+          const m = musicians.find(x => x.id === 'dog');
+          const now = audioCtx.currentTime;
+          const dyn = getDynamicsGain();
+          const howlDur = Math.max(0.42, dur * 2.0);
+          const offKey = [512, 587, 643, 718, 795];
+          const targetF = (tuningMode.value === 'chromatic' && scoreFreq)
+            ? scoreFreq * 1.5
+            : offKey[Math.floor(Math.random() * offKey.length)];
+
+          const osc = audioCtx.createOscillator();
+          const oscH = audioCtx.createOscillator();
+          const vib = audioCtx.createOscillator();
+          const vibG = audioCtx.createGain();
+          const formant = audioCtx.createBiquadFilter();
+          const env = audioCtx.createGain();
+
+          osc.type = 'sawtooth';
+          oscH.type = 'sine';
+          osc.frequency.setValueAtTime(targetF * 0.58, now);
+          osc.frequency.exponentialRampToValueAtTime(targetF, now + howlDur * 0.24);
+          osc.frequency.exponentialRampToValueAtTime(targetF * 1.12, now + howlDur * 0.58);
+          osc.frequency.exponentialRampToValueAtTime(targetF * 0.72, now + howlDur);
+          oscH.frequency.setValueAtTime(targetF * 1.16, now);
+          oscH.frequency.exponentialRampToValueAtTime(targetF * 2.0, now + howlDur * 0.24);
+          oscH.frequency.exponentialRampToValueAtTime(targetF * 1.44, now + howlDur);
+
+          vib.frequency.setValueAtTime(7.5, now);
+          vibG.gain.setValueAtTime(22, now);
+          formant.type = 'bandpass';
+          formant.frequency.setValueAtTime(950, now);
+          formant.Q.setValueAtTime(3.0, now);
+
+          env.gain.setValueAtTime(0.0001, now);
+          env.gain.linearRampToValueAtTime(0.19 * dyn, now + 0.07);
+          env.gain.exponentialRampToValueAtTime(0.0001, now + howlDur);
+
+          vib.connect(vibG);
+          vibG.connect(osc.frequency);
+          vibG.connect(oscH.frequency);
+          osc.connect(formant);
+          oscH.connect(formant);
+          formant.connect(env);
+          env.connect(instrumentBus);
+          env.connect(reverbSend);
+
+          osc.start(now); oscH.start(now); vib.start(now);
+          osc.stop(now + howlDur + 0.03); oscH.stop(now + howlDur + 0.03); vib.stop(now + howlDur + 0.03);
+
+          m.activity = Math.min(1, 0.94 * dyn);
+          m.lastState = tuningMode.value === 'strict' ? 'Yodelling off-key!' : 'Quantised yodel';
+          sendMidiNoteOut(m, midiNote || 67, Math.round(dyn * 110), howlDur * 850);
+        }
+
+        function playBat(scoreFreq, dur, midiNote) {
+          if (!audioCtx) return;
+          const m = musicians.find(x => x.id === 'bat');
+          const now = audioCtx.currentTime;
+          const dyn = getDynamicsGain();
+          const baseNote = scoreFreq || 440;
+          const mults = [1, 1.25, 1.5, 1.18];
+          const stepD = Math.min(0.055, dur / mults.length);
+
+          mults.forEach((mult, idx) => {
+            const t = now + idx * stepD;
+            const osc = audioCtx.createOscillator();
+            const filter = audioCtx.createBiquadFilter();
+            const env = audioCtx.createGain();
+            let f, amp;
+            if (batDetectorOn.value) {
+              osc.type = 'square';
+              f = Math.min(4800, baseNote * 4.5 * mult);
+              amp = 0.095 * dyn;
+              filter.type = 'bandpass';
+              filter.frequency.setValueAtTime(f, t);
+              filter.Q.setValueAtTime(3.0, t);
+            } else {
+              osc.type = 'sine';
+              f = Math.min(15600, 11400 + (baseNote % 500) * 4 * mult);
+              amp = 0.032 * dyn;
+              filter.type = 'highpass';
+              filter.frequency.setValueAtTime(9000, t);
+            }
+            osc.frequency.setValueAtTime(f * 1.06, t);
+            osc.frequency.exponentialRampToValueAtTime(f * 0.92, t + stepD * 0.85);
+            env.gain.setValueAtTime(0.0001, t);
+            env.gain.linearRampToValueAtTime(amp, t + 0.006);
+            env.gain.exponentialRampToValueAtTime(0.0001, t + stepD * 0.9);
+            osc.connect(filter);
+            filter.connect(env);
+            env.connect(instrumentBus);
+            osc.start(t);
+            osc.stop(t + stepD);
+          });
+          m.activity = Math.min(1, (batDetectorOn.value ? 0.9 : 0.45) * dyn);
+          m.lastState = batDetectorOn.value ? 'Heterodyne ON' : 'Ultrasonic';
+          sendMidiNoteOut(m, midiNote || 96, Math.round(dyn * 95), dur * 800);
+        }
+
+        function playWhale(scoreFreq, dur, midiNote) {
+          if (!audioCtx) return;
+          const m = musicians.find(x => x.id === 'whale');
+          const now = audioCtx.currentTime;
+          const dyn = getDynamicsGain();
+          const wDur = Math.max(0.85, dur * 3.5);
+          whalePhase += 0.35;
+          const drift = tuningMode.value === 'chromatic' ? 1 : (1 + Math.sin(whalePhase) * 0.04);
+          const rootF = Math.max(55, Math.min(165, ((scoreFreq || 261.6) / 4) * drift));
+
+          const osc1 = audioCtx.createOscillator();
+          const osc2 = audioCtx.createOscillator();
+          const filter = audioCtx.createBiquadFilter();
+          const env = audioCtx.createGain();
+          osc1.type = 'sine';
+          osc2.type = 'triangle';
+          osc1.frequency.setValueAtTime(rootF * 0.92, now);
+          osc1.frequency.exponentialRampToValueAtTime(rootF * 1.14, now + wDur * 0.55);
+          osc1.frequency.exponentialRampToValueAtTime(rootF * 0.88, now + wDur);
+          osc2.frequency.setValueAtTime(rootF * 1.84, now);
+          osc2.frequency.exponentialRampToValueAtTime(rootF * 2.28, now + wDur * 0.55);
+          osc2.frequency.exponentialRampToValueAtTime(rootF * 1.76, now + wDur);
+
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(280, now);
+          filter.frequency.exponentialRampToValueAtTime(600, now + wDur * 0.5);
+          filter.frequency.exponentialRampToValueAtTime(220, now + wDur);
+
+          env.gain.setValueAtTime(0.0001, now);
+          env.gain.linearRampToValueAtTime(0.31 * dyn, now + wDur * 0.25);
+          env.gain.exponentialRampToValueAtTime(0.0001, now + wDur);
+
+          osc1.connect(filter); osc2.connect(filter);
+          filter.connect(env);
+          env.connect(instrumentBus);
+          env.connect(reverbSend);
+          osc1.start(now); osc2.start(now);
+          osc1.stop(now + wDur + 0.04); osc2.stop(now + wDur + 0.04);
+
+          m.activity = Math.min(1, 0.92 * dyn);
+          m.lastState = 'Bass theme';
+          sendMidiNoteOut(m, Math.max(24, (midiNote || 60) - 24), Math.round(dyn * 115), wDur * 850);
+        }
+
+        function playTungaraFrog(scoreFreq, midiNote) {
+          if (!audioCtx) return;
+          const m = musicians.find(x => x.id === 'frog');
+          const now = audioCtx.currentTime;
+          const dyn = getDynamicsGain();
+          const nervous = isFrogNervous.value;
+
+          const whineOsc = audioCtx.createOscillator();
+          const whineEnv = audioCtx.createGain();
+          whineOsc.type = 'triangle';
+          const startF = (tuningMode.value === 'chromatic' && scoreFreq) ? scoreFreq * 1.6 : 860;
+          const endF = (tuningMode.value === 'chromatic' && scoreFreq) ? scoreFreq * 0.8 : 420;
+          whineOsc.frequency.setValueAtTime(startF, now);
+          whineOsc.frequency.exponentialRampToValueAtTime(endF, now + 0.16);
+          whineEnv.gain.setValueAtTime(0.0001, now);
+          whineEnv.gain.linearRampToValueAtTime((nervous ? 0.11 : 0.19) * dyn, now + 0.015);
+          whineEnv.gain.exponentialRampToValueAtTime(0.0001, now + 0.18);
+          whineOsc.connect(whineEnv);
+          whineEnv.connect(instrumentBus);
+          whineOsc.start(now);
+          whineOsc.stop(now + 0.2);
+
+          if (!nervous) {
+            const ct = now + 0.15;
+            const cOsc = audioCtx.createOscillator();
+            const cEnv = audioCtx.createGain();
+            cOsc.type = 'sawtooth';
+            cOsc.frequency.setValueAtTime(220, ct);
+            cOsc.frequency.exponentialRampToValueAtTime(110, ct + 0.06);
+            cEnv.gain.setValueAtTime(0.0001, ct);
+            cEnv.gain.linearRampToValueAtTime(0.24 * dyn, ct + 0.005);
+            cEnv.gain.exponentialRampToValueAtTime(0.0001, ct + 0.075);
+
+            const noise = audioCtx.createBufferSource();
+            noise.buffer = noiseBuffer;
+            const bp = audioCtx.createBiquadFilter();
+            bp.type = 'bandpass';
+            bp.frequency.setValueAtTime(1150, ct);
+            bp.Q.setValueAtTime(4.0, ct);
+            const nEnv = audioCtx.createGain();
+            nEnv.gain.setValueAtTime(0.0001, ct);
+            nEnv.gain.linearRampToValueAtTime(0.15 * dyn, ct + 0.004);
+            nEnv.gain.exponentialRampToValueAtTime(0.0001, ct + 0.055);
+
+            cOsc.connect(cEnv); cEnv.connect(instrumentBus);
+            noise.connect(bp); bp.connect(nEnv); nEnv.connect(instrumentBus);
+            cOsc.start(ct); cOsc.stop(ct + 0.09);
+            noise.start(ct); noise.stop(ct + 0.07);
+
+            m.activity = Math.min(1, 0.92 * dyn);
+            m.lastState = 'Whine-chuck!';
+          } else {
+            m.activity = Math.min(1, 0.42 * dyn);
+            m.lastState = 'Bat nearby — dropping chuck!';
+          }
+          sendMidiNoteOut(m, midiNote || 48, Math.round(dyn * (nervous ? 55 : 110)), 220);
+        }
+
+        function playCricket(accent = false) {
+          if (!audioCtx) return;
+          const m = musicians.find(x => x.id === 'cricket');
+          const now = audioCtx.currentTime;
+          const dyn = getDynamicsGain();
+          const pulses = accent ? 3 : 2;
+          for (let i = 0; i < pulses; i++) {
+            const t = now + i * 0.024;
+            const osc = audioCtx.createOscillator();
+            const env = audioCtx.createGain();
+            osc.frequency.setValueAtTime(accent ? 4650 : 4350, t);
+            env.gain.setValueAtTime(0.0001, t);
+            env.gain.linearRampToValueAtTime((accent ? 0.085 : 0.05) * dyn, t + 0.003);
+            env.gain.exponentialRampToValueAtTime(0.0001, t + 0.019);
+            osc.connect(env);
+            env.connect(instrumentBus);
+            osc.start(t);
+            osc.stop(t + 0.022);
+          }
+          m.activity = Math.min(1, (accent ? 0.85 : 0.55) * dyn);
+          m.lastState = 'Keeping time';
+          if (accent) sendMidiNoteOut(m, 42, Math.round(dyn * 90), 90);
+        }
+
+        /**
+         * Plays a Custom Recorded/Demo Animal Sample through the Master EQ & Spectrogram.
+         * Pitch-shifts via playbackRate when Chromatic Pitch-Quantisation is enabled!
+         */
+        function playCustomAnimal(m, scoreFreq, dur, midiNote) {
+          if (!audioCtx || !m.audioBuffer) return;
+          const now = audioCtx.currentTime;
+          const dyn = getDynamicsGain();
+          const buf = m.audioBuffer;
+          const startSec = m.trimStart * buf.duration;
+          const sliceDur = Math.max(0.06, (m.trimEnd - m.trimStart) * buf.duration);
+
+          // Chromatic Pitch-Quantisation shifts playbackRate relative to C4 (261.63 Hz)
+          const rate = (tuningMode.value === 'chromatic' && scoreFreq)
+            ? Math.max(0.35, Math.min(3.0, scoreFreq / 261.63))
+            : 1.0;
+
+          if (m.playbackStyle === 'Sustained Loop') {
+            // Manage continuous loop node
+            let entry = customLoopNodes.get(m.id);
+            if (!entry) {
+              const src = audioCtx.createBufferSource();
+              src.buffer = buf;
+              src.loop = true;
+              src.loopStart = startSec;
+              src.loopEnd = startSec + sliceDur;
+              const g = audioCtx.createGain();
+              g.gain.setValueAtTime(0.0001, now);
+              src.connect(g);
+              g.connect(instrumentBus);
+              g.connect(reverbSend);
+              src.start(now, startSec);
+              entry = { src, gain: g };
+              customLoopNodes.set(m.id, entry);
+            }
+            entry.src.playbackRate.setTargetAtTime(rate, now, 0.04);
+            entry.gain.gain.setTargetAtTime(0.45 * dyn, now, 0.06);
+            m.activity = Math.min(1, 0.82 * dyn);
+            m.lastState = tuningMode.value === 'chromatic' ? `Loop (${rate.toFixed(2)}x)` : 'Looping';
+            return;
+          }
+
+          // One-Shot / Rhythmic Trigger
+          const src = audioCtx.createBufferSource();
+          src.buffer = buf;
+          src.playbackRate.setValueAtTime(rate, now);
+          const env = audioCtx.createGain();
+          env.gain.setValueAtTime(0.0001, now);
+          env.gain.linearRampToValueAtTime(0.55 * dyn, now + 0.012);
+          const playDur = Math.min(sliceDur / rate, Math.max(0.35, dur * 2.2));
+          env.gain.exponentialRampToValueAtTime(0.0001, now + playDur);
+
+          src.connect(env);
+          env.connect(instrumentBus);
+          env.connect(reverbSend);
+          src.start(now, startSec, sliceDur);
+          src.stop(now + playDur + 0.02);
+
+          m.activity = Math.min(1, 0.92 * dyn);
+          m.lastState = tuningMode.value === 'chromatic' ? `Pitch ${rate.toFixed(2)}x` : 'Triggered';
+          sendMidiNoteOut(m, midiNote || 60, Math.round(dyn * 105), playDur * 850);
+        }
+
+        function stopCustomLoops(onlyMuted = false) {
+          if (!audioCtx) return;
+          const now = audioCtx.currentTime;
+          for (const [id, entry] of customLoopNodes.entries()) {
+            const m = musicians.find(x => x.id === id);
+            if (!onlyMuted || !m || !isPlaying.value || !isMusicianAudible(m)) {
+              entry.gain.gain.setTargetAtTime(0.0001, now, 0.05);
+            }
+          }
+        }
+
+        // ==================== SEQUENCER LOOP ====================
+        function triggerStep(stepIdx) {
+          const noteStr = sequence.value[stepIdx];
+          const midi = noteToMidi(noteStr);
+          const freq = midi !== null ? midiToFreq(midi) : null;
+          if (midi !== null) lastPlayedMidi = midi;
+          const activeMidi = midi !== null ? midi : lastPlayedMidi;
+          const activeFreq = midiToFreq(activeMidi);
+          const stepSec = (60 / bpm.value) / 2;
+
+          updateMidshipmanDrone(activeFreq);
+          stopCustomLoops(true);
+
+          const nightingale = musicians.find(m => m.id === 'nightingale');
+          if (isMusicianAudible(nightingale) && freq) playNightingale(freq, stepSec * 0.92, activeMidi);
+          else if (!isMusicianAudible(nightingale)) nightingale.lastState = 'Muted';
+
+          const mouse = musicians.find(m => m.id === 'mouse');
+          if (isMusicianAudible(mouse)) {
+            if (!freq) playSingingMouse(activeFreq, stepSec * 0.95, activeMidi);
+            else if (stepIdx % 4 === 3 && conductMode.value === 'baton') playSingingMouse(freq, stepSec * 0.85, activeMidi);
+            else mouse.lastState = 'Waiting turn';
+          } else mouse.lastState = 'Muted';
+
+          const gibbon = musicians.find(m => m.id === 'gibbon');
+          if (isMusicianAudible(gibbon)) {
+            if (stepIdx % 4 === 0 || conductMode.value === 'baton') playGibbon(activeFreq, stepSec, activeMidi);
+          } else gibbon.lastState = 'Muted';
+
+          const dog = musicians.find(m => m.id === 'dog');
+          if (isMusicianAudible(dog)) {
+            if (stepIdx % 4 === 2 || conductMode.value === 'baton') playSingingDog(activeFreq, stepSec, activeMidi);
+          } else dog.lastState = 'Muted';
+
+          const bat = musicians.find(m => m.id === 'bat');
+          if (isMusicianAudible(bat)) {
+            if (freq && (stepIdx % 2 === 0 || conductMode.value === 'baton')) playBat(freq, stepSec, activeMidi);
+          } else bat.lastState = 'Muted';
+
+          const whale = musicians.find(m => m.id === 'whale');
+          if (isMusicianAudible(whale)) {
+            if (stepIdx % 4 === 0 || (conductMode.value === 'baton' && stepIdx % 2 === 0)) playWhale(activeFreq, stepSec, activeMidi);
+          } else whale.lastState = 'Muted';
+
+          const frog = musicians.find(m => m.id === 'frog');
+          if (isMusicianAudible(frog)) {
+            if (stepIdx % 2 === 0 || conductMode.value === 'baton') playTungaraFrog(activeFreq, activeMidi);
+          } else frog.lastState = 'Muted';
+
+          const cricket = musicians.find(m => m.id === 'cricket');
+          if (isMusicianAudible(cricket)) playCricket(stepIdx % 4 === 0);
+          else cricket.lastState = 'Muted';
+
+          // Trigger Custom Bio-Sampler Chairs
+          for (const cm of customMusicians.value) {
+            if (!isMusicianAudible(cm)) {
+              cm.lastState = 'Muted';
+              continue;
+            }
+            if (cm.playbackStyle === 'Sustained Loop') {
+              playCustomAnimal(cm, activeFreq, stepSec, activeMidi);
+            } else if (cm.playbackStyle === 'Rhythmic Trigger') {
+              if (stepIdx % 2 === 0 || conductMode.value === 'baton') playCustomAnimal(cm, activeFreq, stepSec, activeMidi);
+            } else {
+              // One-Shot on Beat
+              if (stepIdx % 4 === 0 || freq) playCustomAnimal(cm, activeFreq, stepSec, activeMidi);
+            }
+          }
+        }
+
+        function startSequencer() {
+          stopSequencer();
+          const tick = () => {
+            if (!isPlaying.value) return;
+            triggerStep(currentStep.value);
+            currentStep.value = (currentStep.value + 1) % 16;
+            stepTimer = setTimeout(tick, ((60 / bpm.value) / 2) * 1000);
+          };
+          tick();
+        }
+
+        function stopSequencer() {
+          if (stepTimer) {
+            clearTimeout(stepTimer);
+            stepTimer = null;
+          }
+          updateMidshipmanDrone();
+          stopCustomLoops(false);
+        }
+
+        // ==================== CONDUCTING ACTIONS ====================
+        function togglePlay() {
+          ensureAudio();
+          isPlaying.value = !isPlaying.value;
+          if (isPlaying.value) startSequencer();
+          else stopSequencer();
+        }
+
+        function tuttiAllIn() {
+          ensureAudio();
+          musicians.forEach(m => { m.active = true; m.solo = false; });
+          if (!isPlaying.value) { isPlaying.value = true; startSequencer(); }
+          updateMidshipmanDrone();
+          flashToast(`Tutti! All ${musicians.length} chairs cued in.`);
+        }
+
+        function cutOffAll() {
+          musicians.forEach(m => { m.active = false; m.solo = false; m.lastState = 'Quiet'; });
+          hoveredMusicianId.value = null;
+          updateMidshipmanDrone();
+          stopCustomLoops(false);
+          flashToast('Cut-Off! Full orchestra silenced.');
+        }
+
+        function setTuningMode(mode) {
+          tuningMode.value = mode;
+          flashToast(
+            mode === 'strict'
+              ? 'Strict Biology: Authentic species pitches & frog-bat eavesdropping enabled.'
+              : 'Chromatic Pitch-Quantisation: All chairs snapped to 12-tone equal temperament.'
+          );
+        }
+
+        function setConductMode(mode) {
+          ensureAudio();
+          conductMode.value = mode;
+          if (mode === 'baton' && !isPlaying.value) {
+            isPlaying.value = true;
+            startSequencer();
+          }
+          if (mode === 'toggle') {
+            hoveredMusicianId.value = null;
+            updateMidshipmanDrone();
+          }
+        }
+
+        function toggleBatDetector() {
+          ensureAudio();
+          batDetectorOn.value = !batDetectorOn.value;
+          flashToast(batDetectorOn.value ? 'Ultrasonic Bat Detector ON (Heterodyne shift active).' : 'Ultrasonic Bat Detector OFF.');
+        }
+
+        function handleSeatClick(m, event) {
+          ensureAudio();
+          if (conductMode.value === 'baton') { auditionMusician(m); return; }
+          if (event && event.shiftKey) { toggleSolo(m); return; }
+          m.active = !m.active;
+          if (!m.active && m.solo) m.solo = false;
+          if (m.active) {
+            if (!isPlaying.value) { isPlaying.value = true; startSequencer(); }
+            else auditionMusician(m);
+          }
+          updateMidshipmanDrone();
+          stopCustomLoops(true);
+        }
+
+        function toggleSolo(m) {
+          ensureAudio();
+          m.solo = !m.solo;
+          if (m.solo) {
+            m.active = true;
+            if (!isPlaying.value) { isPlaying.value = true; startSequencer(); }
+          }
+          updateMidshipmanDrone();
+          stopCustomLoops(true);
+        }
+
+        function handleSeatEnter(m) {
+          if (conductMode.value !== 'baton') return;
+          ensureAudio();
+          hoveredMusicianId.value = m.id;
+          auditionMusician(m);
+          updateMidshipmanDrone(midiToFreq(lastPlayedMidi));
+        }
+
+        function handleSeatLeave(m) {
+          if (conductMode.value !== 'baton') return;
+          if (hoveredMusicianId.value === m.id) {
+            hoveredMusicianId.value = null;
+            updateMidshipmanDrone();
+            stopCustomLoops(true);
+          }
+        }
+
+        function auditionMusician(m, midiOverride = null) {
+          if (!audioCtx) return;
+          const midi = midiOverride !== null ? midiOverride : lastPlayedMidi;
+          const f = midiToFreq(midi);
+          const stepSec = (60 / bpm.value) / 2;
+          if (m.isCustom) { playCustomAnimal(m, f, stepSec, midi); return; }
+          switch (m.id) {
+            case 'nightingale': playNightingale(f, stepSec, midi); break;
+            case 'mouse': playSingingMouse(f, stepSec, midi); break;
+            case 'gibbon': playGibbon(f, stepSec, midi); break;
+            case 'dog': playSingingDog(f, stepSec, midi); break;
+            case 'bat': playBat(f, stepSec, midi); break;
+            case 'whale': playWhale(f, stepSec, midi); break;
+            case 'frog': playTungaraFrog(f, midi); break;
+            case 'cricket': playCricket(true); break;
+            case 'midshipman': updateMidshipmanDrone(f); break;
+          }
+        }
+
+        // ==================== MICROPHONE BIO-SAMPLER & PREAMP ====================
+        async function enableMicrophone() {
+          ensureAudio();
+          if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            micStatus.value = 'Mic API Unavailable';
+            flashToast('Microphone capture unavailable in this browser context — use Demo Sample buttons!');
+            return;
+          }
+          try {
+            micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            const now = audioCtx.currentTime;
+            const src = audioCtx.createMediaStreamSource(micStream);
+
+            micPadGain = audioCtx.createGain();
+            micHpfFilter = audioCtx.createBiquadFilter();
+            micHpfFilter.type = 'highpass';
+            micPreampGain = audioCtx.createGain();
+            micAnalyser = audioCtx.createAnalyser();
+            micAnalyser.fftSize = 256;
+
+            micCaptureNode = audioCtx.createScriptProcessor(4096, 1, 1);
+            micCaptureNode.onaudioprocess = (e) => {
+              if (!isSamplerRecording.value) return;
+              micRecordedChunks.push(new Float32Array(e.inputBuffer.getChannelData(0)));
+            };
+            const silent = audioCtx.createGain();
+            silent.gain.setValueAtTime(0, now);
+
+            src.connect(micPadGain);
+            micPadGain.connect(micHpfFilter);
+            micHpfFilter.connect(micPreampGain);
+            micPreampGain.connect(micAnalyser);
+            micPreampGain.connect(micCaptureNode);
+            micCaptureNode.connect(silent);
+            silent.connect(audioCtx.destination);
+
+            updateMicPreampParams();
+            micReady.value = true;
+            micStatus.value = 'Mic Armed (Live)';
+            flashToast('Microphone Preamp Armed! Adjust Gain/Pad/HPF and press Record Sample.');
+          } catch (err) {
+            micStatus.value = 'Mic Permission Denied';
+            flashToast('Mic access denied or unavailable — try the Demo Sample buttons instead.');
+          }
+        }
+
+        function updateMicPreampParams() {
+          if (!audioCtx || !micPadGain || !micHpfFilter || !micPreampGain) return;
+          const now = audioCtx.currentTime;
+          micPadGain.gain.setTargetAtTime(preampPad.value ? 0.1 : 1.0, now, 0.02);
+          micHpfFilter.frequency.setTargetAtTime(preampHpf.value ? 80 : 10, now, 0.02);
+          const linearGain = Math.pow(10, preampGainDb.value / 20);
+          micPreampGain.gain.setTargetAtTime(linearGain, now, 0.02);
+        }
+
+        function togglePreampPad() { preampPad.value = !preampPad.value; updateMicPreampParams(); }
+        function togglePreampHpf() { preampHpf.value = !preampHpf.value; updateMicPreampParams(); }
+
+        async function toggleSamplerRecord() {
+          ensureAudio();
+          if (!micReady.value) {
+            await enableMicrophone();
+            if (!micReady.value) return;
+          }
+          if (!isSamplerRecording.value) {
+            micRecordedChunks = [];
+            isSamplerRecording.value = true;
+            micStatus.value = 'Recording...';
+          } else {
+            isSamplerRecording.value = false;
+            micStatus.value = 'Sample Captured';
+            const total = micRecordedChunks.reduce((acc, c) => acc + c.length, 0);
+            if (total < 100) { flashToast('Capture was too short — try recording again.'); return; }
+            const buf = audioCtx.createBuffer(1, total, audioCtx.sampleRate);
+            const ch = buf.getChannelData(0);
+            let off = 0;
+            for (const chunk of micRecordedChunks) { ch.set(chunk, off); off += chunk.length; }
+            samplerBuffer.value = buf;
+            trimStart.value = 0;
+            trimEnd.value = 1;
+            drawSamplerWaveform();
+            flashToast(`Captured ${(buf.duration).toFixed(2)}s sample! Trim & click Add to Orchestra.`);
+          }
+        }
+
+        /**
+         * Procedural Demo Sample Generator (Dog Bark or Barn Owl Hoot) for no-mic testing.
+         */
+        function generateDemoSample(kind) {
+          ensureAudio();
+          const sr = audioCtx.sampleRate;
+          const dur = kind === 'bark' ? 0.48 : 0.95;
+          const len = Math.floor(sr * dur);
+          const buf = audioCtx.createBuffer(1, len, sr);
+          const data = buf.getChannelData(0);
+
+          if (kind === 'bark') {
+            for (let i = 0; i < len; i++) {
+              const t = i / sr;
+              const env = Math.sin(Math.min(1, t / 0.04) * Math.PI * 0.5) * Math.exp(-t * 9.5);
+              const f0 = 260 * Math.exp(-t * 3.8) + 125;
+              const raw = Math.sin(2 * Math.PI * f0 * t)
+                + 0.65 * Math.sin(2 * Math.PI * f0 * 2.02 * t)
+                + 0.35 * Math.sin(2 * Math.PI * f0 * 3.05 * t)
+                + 0.25 * (Math.random() * 2 - 1);
+              data[i] = Math.tanh(raw * 1.4) * env * 0.85;
+            }
+            customForm.name = 'Studio Hound Bark';
+            customForm.emoji = '🐶';
+            customForm.role = 'Percussion';
+            customForm.playbackStyle = 'Rhythmic Trigger';
+          } else {
+            // Barn / Tawny Owl Hoot ("hoo-hooooo")
+            for (let i = 0; i < len; i++) {
+              const t = i / sr;
+              let env = 0;
+              if (t < 0.22) env = Math.sin((t / 0.22) * Math.PI);
+              else if (t > 0.32) env = Math.sin(((t - 0.32) / (dur - 0.32)) * Math.PI);
+              const vib = 1 + 0.025 * Math.sin(2 * Math.PI * 6.5 * t);
+              const freq = (t < 0.22 ? 430 : 392) * vib;
+              const breath = (Math.random() * 2 - 1) * 0.05;
+              data[i] = (Math.sin(2 * Math.PI * freq * t) * 0.85 + Math.sin(4 * Math.PI * freq * t) * 0.14 + breath) * env * 0.8;
+            }
+            customForm.name = 'Tawny Owl Hoot';
+            customForm.emoji = '🦉';
+            customForm.role = 'Woodwind';
+            customForm.playbackStyle = 'One-Shot on Beat';
+          }
+
+          samplerBuffer.value = buf;
+          trimStart.value = 0;
+          trimEnd.value = 1;
+          micStatus.value = `Demo Loaded (${dur.toFixed(2)}s)`;
+          drawSamplerWaveform();
+          auditionSample();
+          flashToast(`Generated ${customForm.name} demo sample — ready to trim or add to the stage!`);
+        }
+
+        function enforceTrimBounds(which) {
+          if (which === 'start' && trimStart.value >= trimEnd.value - 0.04) {
+            trimStart.value = Math.max(0, trimEnd.value - 0.05);
+          }
+          if (which === 'end' && trimEnd.value <= trimStart.value + 0.04) {
+            trimEnd.value = Math.min(1, trimStart.value + 0.05);
+          }
+          drawSamplerWaveform();
+        }
+
+        function auditionSample() {
+          if (!samplerBuffer.value) return;
+          ensureAudio();
+          const buf = samplerBuffer.value;
+          const start = trimStart.value * buf.duration;
+          const dur = Math.max(0.05, (trimEnd.value - trimStart.value) * buf.duration);
+          const src = audioCtx.createBufferSource();
+          src.buffer = buf;
+          src.connect(instrumentBus);
+          src.start(audioCtx.currentTime, start, dur);
+        }
+
+        function drawSamplerWaveform() {
+          const canvas = waveformCanvasRef.value;
+          if (!canvas || !samplerBuffer.value) return;
+          const rect = canvas.parentElement.getBoundingClientRect();
+          if (rect.width > 0) { canvas.width = rect.width; canvas.height = rect.height; }
+          const ctx = canvas.getContext('2d');
+          const w = canvas.width;
+          const h = canvas.height;
+          ctx.fillStyle = '#06080e';
+          ctx.fillRect(0, 0, w, h);
+
+          // Center line
+          ctx.strokeStyle = '#1e293b';
+          ctx.beginPath(); ctx.moveTo(0, h / 2); ctx.lineTo(w, h / 2); ctx.stroke();
+
+          const data = samplerBuffer.value.getChannelData(0);
+          const step = Math.max(1, Math.ceil(data.length / w));
+          ctx.strokeStyle = '#38bdf8';
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          for (let x = 0; x < w; x++) {
+            let min = 1, max = -1;
+            const start = x * step;
+            for (let j = 0; j < step && start + j < data.length; j++) {
+              const v = data[start + j];
+              if (v < min) min = v;
+              if (v > max) max = v;
+            }
+            ctx.moveTo(x, (1 - max) * 0.5 * h);
+            ctx.lineTo(x, (1 - min) * 0.5 * h);
+          }
+          ctx.stroke();
+
+          // Shaded trimmed-out regions
+          const sx = trimStart.value * w;
+          const ex = trimEnd.value * w;
+          ctx.fillStyle = 'rgba(6, 8, 14, 0.72)';
+          ctx.fillRect(0, 0, sx, h);
+          ctx.fillRect(ex, 0, w - ex, h);
+
+          ctx.strokeStyle = '#e8c76d';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(sx, 0); ctx.lineTo(sx, h);
+          ctx.moveTo(ex, 0); ctx.lineTo(ex, h);
+          ctx.stroke();
+        }
+
+        function addCustomAnimalToOrchestra() {
+          if (!samplerBuffer.value) return;
+          ensureAudio();
+          const nextCh = Math.min(16, musicians.length + 1);
+          const newChair = {
+            id: 'custom-' + Date.now(),
+            name: customForm.name.trim() || 'Custom Animal',
+            role: customForm.role,
+            emoji: customForm.emoji,
+            learningType: 'Custom Sample',
+            row: 'custom',
+            active: true,
+            solo: false,
+            activity: 0,
+            color: '#22d3ee',
+            lastState: 'Ready',
+            midiChannel: nextCh,
+            isCustom: true,
+            audioBuffer: samplerBuffer.value,
+            trimStart: trimStart.value,
+            trimEnd: trimEnd.value,
+            playbackStyle: customForm.playbackStyle,
+          };
+          musicians.push(newChair);
+          activeTab.value = 'podium';
+          flashToast(`Added "${newChair.name}" (${newChair.role}) to the Podium on MIDI Ch ${nextCh}!`);
+          auditionMusician(newChair);
+        }
+
+        function removeCustomMusician(id) {
+          const idx = musicians.findIndex(m => m.id === id);
+          if (idx !== -1) {
+            if (customLoopNodes.has(id)) {
+              try { customLoopNodes.get(id).src.stop(); } catch (_) {}
+              customLoopNodes.delete(id);
+            }
+            musicians.splice(idx, 1);
+          }
+        }
+
+        // ==================== WAV RECORDING & EXPORT ====================
+        function toggleWavRecording() {
+          ensureAudio();
+          if (!isWavRecording.value) {
+            wavLeftChunks = [];
+            wavRightChunks = [];
+            wavRecSeconds.value = 0;
+            if (recordedWavUrl.value) { URL.revokeObjectURL(recordedWavUrl.value); recordedWavUrl.value = ''; }
+            isWavRecording.value = true;
+            wavRecTimer = setInterval(() => { wavRecSeconds.value += 1; }, 1000);
+            flashToast('Master Stereo WAV Recording started...');
+          } else {
+            isWavRecording.value = false;
+            if (wavRecTimer) { clearInterval(wavRecTimer); wavRecTimer = null; }
+            if (wavLeftChunks.length === 0) { flashToast('No audio recorded.'); return; }
+            const blob = encodeStereoWav(wavLeftChunks, wavRightChunks, audioCtx.sampleRate);
+            recordedWavUrl.value = URL.createObjectURL(blob);
+            recordedWavSizeKb.value = Math.round(blob.size / 1024);
+            flashToast(`Master WAV Ready (${recordedWavSizeKb.value} KB) — Click Download Master (.wav)!`);
+          }
+        }
+
+        function downloadWav() {
+          if (!recordedWavUrl.value) return;
+          const a = document.createElement('a');
+          a.href = recordedWavUrl.value;
+          a.download = `bioacoustic_philharmonic_master_${Date.now()}.wav`;
+          a.click();
+        }
+
+        function exportMidiFile() {
+          const blob = buildStandardMidiFile(sequence.value, bpm.value);
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `bioacoustic_philharmonic_score_${bpm.value}bpm.mid`;
+          a.click();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          flashToast(`Exported Standard MIDI File (${bpm.value} BPM).`);
+        }
+
+        function exportSpectrogramPng() {
+          const canvas = spectrogramCanvasRef.value;
+          if (!canvas) return;
+          const a = document.createElement('a');
+          a.href = canvas.toDataURL('image/png');
+          a.download = `bioacoustic_spectrogram_${Date.now()}.png`;
+          a.click();
+          flashToast('Exported Spectrogram PNG snapshot!');
+        }
+
+        // ==================== WEB MIDI INTEGRATION ====================
+        function logMidi(dir, msg) {
+          const now = new Date();
+          const time = now.toTimeString().slice(0, 8);
+          midiLogs.value.unshift({ time, dir, msg });
+          if (midiLogs.value.length > 40) midiLogs.value.pop();
+        }
+
+        async function initWebMidi() {
+          if (!navigator.requestMIDIAccess) {
+            midiConnected.value = false;
+            midiStatusMessage.value = 'Web MIDI API is not supported in this browser — use the built-in keyboard & .MID export.';
+            return;
+          }
+          try {
+            midiAccessObj = await navigator.requestMIDIAccess();
+            refreshMidiPorts();
+            midiAccessObj.onstatechange = refreshMidiPorts;
+            midiConnected.value = true;
+            midiStatusMessage.value = `Connected (${midiInputs.value.length} In / ${midiOutputs.value.length} Out)`;
+            flashToast('Web MIDI Connected!');
+          } catch (err) {
+            midiConnected.value = false;
+            midiStatusMessage.value = 'MIDI access blocked or unavailable in sandbox — built-in keyboard & .MID export remain active.';
+          }
+        }
+
+        function refreshMidiPorts() {
+          if (!midiAccessObj) return;
+          midiInputs.value = Array.from(midiAccessObj.inputs.values()).map(p => ({ id: p.id, name: p.name || 'MIDI In' }));
+          midiOutputs.value = Array.from(midiAccessObj.outputs.values()).map(p => ({ id: p.id, name: p.name || 'MIDI Out' }));
+          if (!selectedMidiInputId.value && midiInputs.value.length) {
+            selectedMidiInputId.value = midiInputs.value[0].id;
+            bindMidiInput();
+          }
+          if (!selectedMidiOutputId.value && midiOutputs.value.length) {
+            selectedMidiOutputId.value = midiOutputs.value[0].id;
+          }
+        }
+
+        function bindMidiInput() {
+          if (!midiAccessObj) return;
+          for (const inp of midiAccessObj.inputs.values()) inp.onmidimessage = null;
+          if (!selectedMidiInputId.value) return;
+          const port = midiAccessObj.inputs.get(selectedMidiInputId.value);
+          if (port) {
+            port.onmidimessage = (e) => {
+              const [status, data1, data2] = e.data;
+              const cmd = status & 0xf0;
+              if (cmd === 0x90 && data2 > 0) {
+                logMidi('IN', `Note ON #${data1} (vel ${data2})`);
+                triggerLiveNote(data1, `MIDI #${data1}`);
+              }
+            };
+          }
+        }
+
+        function sendMidiNoteOut(musician, midiNote, velocity = 100, durationMs = 250) {
+          if (!midiAccessObj || !selectedMidiOutputId.value || midiNote === null) return;
+          const out = midiAccessObj.outputs.get(selectedMidiOutputId.value);
+          if (!out) return;
+          const ch = Math.max(0, Math.min(15, (musician.midiChannel || 1) - 1));
+          const note = Math.max(0, Math.min(127, Math.round(midiNote)));
+          const vel = Math.max(1, Math.min(127, Math.round(velocity)));
+          try {
+            // Send CC7 Volume for baton dynamics
+            out.send([0xb0 | ch, 7, vel]);
+            out.send([0x90 | ch, note, vel]);
+            setTimeout(() => { try { out.send([0x80 | ch, note, 0]); } catch (_) {} }, durationMs);
+            logMidi('OUT', `Ch${ch + 1} (${musician.emoji}) Note ${note} vel ${vel}`);
+          } catch (_) {}
+        }
+
+        function triggerLiveNote(midiNum, label) {
+          ensureAudio();
+          lastPlayedMidi = midiNum;
+          logMidi('IN', `Live Key ${label} (MIDI ${midiNum})`);
+          musicians.forEach(m => {
+            if (isMusicianAudible(m)) auditionMusician(m, midiNum);
+          });
+        }
+
+        // ==================== SCORE & PRESETS ====================
+        function loadPreset(preset) {
+          ensureAudio();
+          activePresetId.value = preset.id;
+          sequence.value = [...preset.notes];
+          bpm.value = preset.bpm;
+          tuneInputText.value = preset.notes.join(' ');
+          flashToast(`Loaded "${preset.name}" (${preset.bpm} BPM)`);
+        }
+
+        function clearScore() {
+          activePresetId.value = null;
+          sequence.value = Array(16).fill('-');
+          tuneInputText.value = sequence.value.join(' ');
+        }
+
+        function isCellActive(stepIdx, rowNote) {
+          const val = sequence.value[stepIdx];
+          return val && val !== '-' && normalizeToGridRow(val) === rowNote;
+        }
+
+        function toggleGridCell(stepIdx, rowNote) {
+          ensureAudio();
+          activePresetId.value = null;
+          if (isCellActive(stepIdx, rowNote)) {
+            sequence.value[stepIdx] = '-';
+          } else {
+            sequence.value[stepIdx] = rowNote;
+            const m = noteToMidi(rowNote);
+            if (m !== null && !isPlaying.value) playNightingale(midiToFreq(m), 0.2, m);
+          }
+          tuneInputText.value = sequence.value.join(' ');
+        }
+
+        function loadTypedTune() {
+          ensureAudio();
+          const tokens = tuneInputText.value.trim().split(/[\s,]+/).filter(Boolean);
+          if (!tokens.length) { flashToast('Type notes like C4 D4 E4 G4 - E4'); return; }
+          const next = Array(16).fill('-');
+          let count = 0;
+          for (let i = 0; i < 16; i++) {
+            const tok = tokens[i % tokens.length];
+            if (tok === '-') next[i] = '-';
+            else if (noteToMidi(tok) !== null) {
+              const m = tok.match(/^([A-Ga-g])([#b]?)(-?\d)$/);
+              next[i] = `${m[1].toUpperCase()}${m[2]}${m[3]}`;
+              count++;
+            }
+          }
+          if (!count) { flashToast('No valid notes recognized. Example: C4 E4 G4 C5 - G4'); return; }
+          activePresetId.value = null;
+          sequence.value = next;
+          tuneInputText.value = next.join(' ');
+          flashToast(`Loaded custom score (${count} notes).`);
+          if (!isPlaying.value) { isPlaying.value = true; startSequencer(); }
+        }
+
+        // ==================== BATON, VU & SPECTROGRAM LOOP ====================
+        const stageRef = ref(null);
+        const batonCanvasRef = ref(null);
+        const specContainerRef = ref(null);
+        const spectrogramCanvasRef = ref(null);
+        const batonTrail = [];
+        let batonPos = { x: -100, y: -100, active: false };
+        let animFrameId = null;
+        let specDataArray = null;
+        let vuBufL = null;
+        let vuBufR = null;
+        let micBuf = null;
+
+        function updateBatonFromClientXY(clientX, clientY) {
+          if (!stageRef.value) return;
+          const rect = stageRef.value.getBoundingClientRect();
+          const x = clientX - rect.left;
+          const y = clientY - rect.top;
+          batonPos = { x, y, active: true };
+          batonTrail.push({ x, y, alpha: 1.0 });
+          if (batonTrail.length > 22) batonTrail.shift();
+          const normY = 1 - Math.max(0, Math.min(1, y / rect.height));
+          batonDynamics.value = Math.max(0.15, Math.min(1.0, normY));
+        }
+
+        function handleStagePointerMove(e) {
+          if (conductMode.value === 'baton') updateBatonFromClientXY(e.clientX, e.clientY);
+        }
+
+        function handleStageTouchMove(e) {
+          if (conductMode.value !== 'baton' || !e.touches.length) return;
+          const t = e.touches[0];
+          updateBatonFromClientXY(t.clientX, t.clientY);
+          const el = document.elementFromPoint(t.clientX, t.clientY);
+          const seatEl = el && el.closest('[data-musician-id]');
+          const id = seatEl ? seatEl.getAttribute('data-musician-id') : null;
+          if (id !== hoveredMusicianId.value) {
+            hoveredMusicianId.value = id;
+            if (id) {
+              ensureAudio();
+              const m = musicians.find(x => x.id === id);
+              if (m) auditionMusician(m);
+            }
+            updateMidshipmanDrone(midiToFreq(lastPlayedMidi));
+          }
+        }
+
+        function handleStagePointerLeave() {
+          batonPos.active = false;
+          if (conductMode.value === 'baton') {
+            hoveredMusicianId.value = null;
+            updateMidshipmanDrone();
+            stopCustomLoops(true);
+          }
+        }
+
+        function intensityToRGB(v) {
+          const n = v / 255;
+          if (n < 0.08) return [6, 8, 14];
+          if (n < 0.30) {
+            const t = (n - 0.08) / 0.22;
+            return [Math.round(6 + 68 * t), Math.round(8 + 18 * t), Math.round(14 + 22 * t)];
+          }
+          if (n < 0.62) {
+            const t = (n - 0.30) / 0.32;
+            return [Math.round(74 + 138 * t), Math.round(26 + 132 * t), Math.round(36 + 30 * t)];
+          }
+          if (n < 0.86) {
+            const t = (n - 0.62) / 0.24;
+            return [Math.round(212 + 40 * t), Math.round(158 + 86 * t), Math.round(66 + 140 * t)];
+          }
+          const t = (n - 0.86) / 0.14;
+          return [Math.round(252 - 196 * t), Math.round(244 - 55 * t), Math.round(206 + 42 * t)];
+        }
+
+        function resizeCanvases() {
+          if (stageRef.value && batonCanvasRef.value && stageRef.value.clientWidth > 0) {
+            batonCanvasRef.value.width = stageRef.value.clientWidth;
+            batonCanvasRef.value.height = stageRef.value.clientHeight;
+          }
+          if (specContainerRef.value && spectrogramCanvasRef.value) {
+            const w = specContainerRef.value.clientWidth;
+            const h = specContainerRef.value.clientHeight;
+            if (w > 0 && h > 0) {
+              spectrogramCanvasRef.value.width = w;
+              spectrogramCanvasRef.value.height = h;
+              const ctx = spectrogramCanvasRef.value.getContext('2d');
+              ctx.fillStyle = '#06080e';
+              ctx.fillRect(0, 0, w, h);
+            }
+          }
+          if (samplerBuffer.value) drawSamplerWaveform();
+        }
+
+        function renderLoop() {
+          // 1. Decay chair meters
+          for (const m of musicians) {
+            if (m.id === 'midshipman' && midshipmanDrone && m.lastState.startsWith('Droning')) {
+              m.activity = 0.72 + Math.sin(performance.now() * 0.015) * 0.1;
+            } else {
+              m.activity = Math.max(0, m.activity * 0.9 - 0.005);
+            }
+          }
+
+          // 2. Stereo Master VU Meter
+          if (analyserL && analyserR && audioEngineActive.value) {
+            if (!vuBufL) { vuBufL = new Float32Array(analyserL.fftSize); vuBufR = new Float32Array(analyserR.fftSize); }
+            analyserL.getFloatTimeDomainData(vuBufL);
+            analyserR.getFloatTimeDomainData(vuBufR);
+            let sumL = 0, sumR = 0;
+            for (let i = 0; i < vuBufL.length; i++) { sumL += vuBufL[i] * vuBufL[i]; sumR += vuBufR[i] * vuBufR[i]; }
+            const rmsL = Math.min(1, Math.sqrt(sumL / vuBufL.length) * 3.4);
+            const rmsR = Math.min(1, Math.sqrt(sumR / vuBufR.length) * 3.4);
+            masterVuL.value = masterVuL.value * 0.65 + rmsL * 0.35;
+            masterVuR.value = masterVuR.value * 0.65 + rmsR * 0.35;
+          } else {
+            masterVuL.value *= 0.85;
+            masterVuR.value *= 0.85;
+          }
+
+          // 3. Microphone Preamp Live Meter & Clip LED
+          if (micAnalyser && micReady.value) {
+            if (!micBuf) micBuf = new Float32Array(micAnalyser.fftSize);
+            micAnalyser.getFloatTimeDomainData(micBuf);
+            let peak = 0;
+            for (let i = 0; i < micBuf.length; i++) {
+              const a = Math.abs(micBuf[i]);
+              if (a > peak) peak = a;
+            }
+            micLevel.value = micLevel.value * 0.55 + Math.min(1, peak * 1.4) * 0.45;
+            micClip.value = peak > 0.93;
+          } else {
+            micLevel.value *= 0.85;
+            micClip.value = false;
+          }
+
+          // 4. Baton Overlay
+          if (conductMode.value === 'baton' && batonCanvasRef.value && activeTab.value === 'podium') {
+            const bCanvas = batonCanvasRef.value;
+            const bCtx = bCanvas.getContext('2d');
+            bCtx.clearRect(0, 0, bCanvas.width, bCanvas.height);
+            for (let i = batonTrail.length - 1; i >= 0; i--) {
+              batonTrail[i].alpha -= 0.055;
+              if (batonTrail[i].alpha <= 0) batonTrail.splice(i, 1);
+            }
+            for (let i = 1; i < batonTrail.length; i++) {
+              const p0 = batonTrail[i - 1], p1 = batonTrail[i];
+              bCtx.beginPath();
+              bCtx.moveTo(p0.x, p0.y);
+              bCtx.lineTo(p1.x, p1.y);
+              bCtx.strokeStyle = `rgba(252, 244, 220, ${p1.alpha * 0.65})`;
+              bCtx.lineWidth = Math.max(1, p1.alpha * 5);
+              bCtx.lineCap = 'round';
+              bCtx.stroke();
+            }
+            if (batonPos.active) {
+              const { x, y } = batonPos;
+              bCtx.save();
+              bCtx.shadowColor = '#f5e1a4';
+              bCtx.shadowBlur = 14;
+              bCtx.beginPath(); bCtx.moveTo(x + 28, y + 28); bCtx.lineTo(x, y);
+              bCtx.strokeStyle = '#fcf4dc'; bCtx.lineWidth = 2.6; bCtx.lineCap = 'round'; bCtx.stroke();
+              bCtx.beginPath(); bCtx.moveTo(x + 34, y + 34); bCtx.lineTo(x + 22, y + 22);
+              bCtx.strokeStyle = '#b28426'; bCtx.lineWidth = 5.5; bCtx.stroke();
+              bCtx.beginPath(); bCtx.arc(x, y, 4, 0, Math.PI * 2); bCtx.fillStyle = '#ffffff'; bCtx.fill();
+              bCtx.restore();
+            }
+          }
+
+          // 5. Scrolling Log-Frequency Spectrogram
+          if (spectrogramCanvasRef.value && analyser && audioCtx && audioEngineActive.value) {
+            const canvas = spectrogramCanvasRef.value;
+            const w = canvas.width, h = canvas.height;
+            if (w > 4 && h > 4) {
+              const ctx = canvas.getContext('2d', { willReadFrequently: true });
+              if (!specDataArray || specDataArray.length !== analyser.frequencyBinCount) {
+                specDataArray = new Uint8Array(analyser.frequencyBinCount);
+              }
+              analyser.getByteFrequencyData(specDataArray);
+              const shift = 2;
+              ctx.drawImage(canvas, shift, 0, w - shift, h, 0, 0, w - shift, h);
+              const nyq = audioCtx.sampleRate / 2;
+              const minLog = Math.log10(40), maxLog = Math.log10(16000);
+              const colImg = ctx.createImageData(shift, h);
+              for (let y = 0; y < h; y++) {
+                const frac = 1 - y / h;
+                const freq = Math.pow(10, minLog + frac * (maxLog - minLog));
+                const bin = Math.min(specDataArray.length - 1, Math.max(0, Math.round((freq / nyq) * specDataArray.length)));
+                const [r, g, b] = intensityToRGB(Math.min(255, Math.round(specDataArray[bin] * 1.25)));
+                for (let x = 0; x < shift; x++) {
+                  const idx = (y * shift + x) * 4;
+                  colImg.data[idx] = r; colImg.data[idx + 1] = g; colImg.data[idx + 2] = b; colImg.data[idx + 3] = 255;
+                }
+              }
+              ctx.putImageData(colImg, w - shift, 0);
+            }
+          }
+
+          animFrameId = requestAnimationFrame(renderLoop);
+        }
+
+        // ==================== UI STYLE HELPERS ====================
+        function flashToast(msg) {
+          statusToast.value = msg;
+          setTimeout(() => { if (statusToast.value === msg) statusToast.value = ''; }, 4200);
+        }
+
+        function vuGradient(level) {
+          if (level > 0.88) return 'linear-gradient(90deg, #10b981, #eab308, #f43f5e)';
+          if (level > 0.6) return 'linear-gradient(90deg, #10b981, #eab308)';
+          return 'linear-gradient(90deg, #06b6d4, #10b981)';
+        }
+
+        function seatClasses(m) {
+          const audible = isMusicianAudible(m);
+          const singing = m.activity > 0.15;
+          const nervousFrog = m.id === 'frog' && isFrogNervous.value && audible;
+          return [
+            'rounded-2xl p-2.5 sm:p-3 border transition-all duration-150 relative',
+            conductMode.value === 'toggle' ? 'cursor-pointer' : '',
+            nervousFrog
+              ? 'bg-rose-950/60 border-rose-400/65 shadow-[0_0_16px_rgba(244,63,94,0.3)]'
+              : audible
+                ? 'bg-obsidian-900/92 border-brass-400/65 hover:border-brass-300'
+                : 'bg-obsidian-950/70 border-slate-800/80 opacity-60 hover:opacity-90 hover:border-brass-400/35',
+            singing && !nervousFrog ? 'seat-singing' : '',
+          ];
+        }
+
+        function ringStyle(m) {
+          const scale = 1 + m.activity * 0.12;
+          const audible = isMusicianAudible(m);
+          return {
+            borderColor: audible ? m.color : 'rgba(100,116,139,0.4)',
+            boxShadow: m.activity > 0.1 ? `0 0 ${Math.round(m.activity * 18)}px ${m.color}` : 'none',
+            transform: `scale(${scale.toFixed(3)})`,
+          };
+        }
+
+        function learnerBadgeClass(m) {
+          if (m.isCustom) return 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-cyan-500/15 border border-cyan-400/40 text-cyan-300 whitespace-nowrap';
+          return m.learningType === 'Vocal Learner'
+            ? 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/40 text-emerald-300 whitespace-nowrap'
+            : 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-400/35 text-amber-300 whitespace-nowrap';
+        }
+
+        function soloBtnClass(m) {
+          return [
+            'w-6 h-6 rounded-lg text-[10px] font-mono font-bold border transition flex items-center justify-center shrink-0',
+            m.solo
+              ? 'bg-brass-400 text-obsidian-950 border-brass-200 shadow'
+              : 'bg-obsidian-950/85 text-slate-400 border-slate-700 hover:border-brass-400/60 hover:text-brass-200',
+          ];
+        }
+
+        function statusTextClass(m) {
+          if (m.id === 'frog' && isFrogNervous.value && isMusicianAudible(m)) return 'text-rose-300 font-semibold';
+          if (m.activity > 0.12) return 'text-brass-200';
+          return 'text-slate-400';
+        }
+
+        function getMusicianStatus(m) {
+          if (m.id === 'frog' && isFrogNervous.value && isMusicianAudible(m)) return 'Bat nearby — dropping chuck!';
+          if (conductMode.value === 'baton' && hoveredMusicianId.value !== m.id) return 'Point to cue';
+          if (!isMusicianAudible(m)) return anySolo.value ? 'Standing by' : 'Muted';
+          return m.lastState;
+        }
+
+        onMounted(() => {
+          resizeCanvases();
+          window.addEventListener('resize', resizeCanvases);
+          animFrameId = requestAnimationFrame(renderLoop);
+        });
+
+        onBeforeUnmount(() => {
+          stopSequencer();
+          if (wavRecTimer) clearInterval(wavRecTimer);
+          window.removeEventListener('resize', resizeCanvases);
+          if (animFrameId) cancelAnimationFrame(animFrameId);
+          if (micStream) micStream.getTracks().forEach(t => t.stop());
+          if (audioCtx) audioCtx.close();
+        });
+
+        return {
+          activeTab, rackTabs, audioEngineActive, isPlaying, bpm, masterVolume, tuningMode,
+          conductMode, batDetectorOn, currentStep, activePresetId, statusToast, batonDynamics,
+          dynamicMarking, masterVuL, masterVuR, gridNotes, presets, sequence, tuneInputText,
+          musicians, backTankMusicians, backRightMusicians, middleArcMusicians, frontArcMusicians, customMusicians,
+          eqBypassed, activeEqPresetId, eqBands, eqPresets, eqCurvePoints, eqCurveStrokePath, eqCurveFillPath,
+          preampGainDb, preampPad, preampHpf, micReady, micStatus, micLevel, micClip, isSamplerRecording,
+          samplerBuffer, trimStart, trimEnd, waveformCanvasRef, emojiChoices, customForm,
+          isWavRecording, formattedRecTime, recordedWavUrl, recordedWavSizeKb,
+          midiConnected, midiStatusMessage, midiInputs, midiOutputs, selectedMidiInputId, selectedMidiOutputId, midiLogs, miniKeys,
+          stageRef, batonCanvasRef, specContainerRef, spectrogramCanvasRef,
+          toggleAudioEngine, togglePlay, tuttiAllIn, cutOffAll, setTuningMode, setConductMode, toggleBatDetector,
+          updateMasterVolume, handleSeatClick, toggleSolo, handleSeatEnter, handleSeatLeave,
+          loadPreset, clearScore, isCellActive, toggleGridCell, loadTypedTune,
+          updateEqBand, toggleEqBypass, applyEqPreset,
+          enableMicrophone, updateMicPreampParams, togglePreampPad, togglePreampHpf, toggleSamplerRecord,
+          generateDemoSample, enforceTrimBounds, auditionSample, addCustomAnimalToOrchestra, removeCustomMusician,
+          toggleWavRecording, downloadWav, exportMidiFile, exportSpectrogramPng,
+          initWebMidi, bindMidiInput, triggerLiveNote,
+          handleStagePointerMove, handleStageTouchMove, handleStagePointerLeave,
+          vuGradient, seatClasses, ringStyle, learnerBadgeClass, soloBtnClass, statusTextClass, getMusicianStatus,
+        };
+      },
+    }).mount('#app');
+  </script>
+</body>
+</html>
