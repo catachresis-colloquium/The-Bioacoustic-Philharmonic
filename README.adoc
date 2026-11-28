@@ -137,9 +137,11 @@ resource-safe, effect-typed language that compiles to typed WebAssembly.
 
 Per the estate's template-applicability model, an AffineScript application's
 source lives in a root-level `affinescript/` directory (the `affinescript-app`
-preset: `affinescript` + `web-ui` capabilities). That directory is the planned
-home of the rewrite; it is created when the rewrite begins, at which point the
-repo's RSR profile declares the `affinescript` and `web-ui` capabilities.
+preset: `affinescript` + `web-ui` capabilities, both declared in the deed's
+`(rsr-profile)` clause). The scaffold is in place —
+link:affinescript/README.adoc[`affinescript/README.adoc`] documents the layout,
+the build (`affinescript compile src/Philharmonic.affine -o dist/Philharmonic.wasm`),
+and how the rewrite traces from the HTML original.
 
 Until then, `www/public/the_bioacoustic_philharmonic_studio_edition.html` is the
 canonical current copy — the original the rewrite points to and traces from.

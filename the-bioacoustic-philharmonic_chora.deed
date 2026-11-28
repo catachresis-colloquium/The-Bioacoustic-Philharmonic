@@ -1093,12 +1093,14 @@
     :version "1.0.0"
     :spec "rsr-criteria-v2"
     :declares-against "2.1.1-draft"
-    ; Role in the estate pipeline: standards (canon) -> THIS (spine) -> scaffoldia
-    ; (composer) -> minted repos. A spine may carry capability-gated modules it
-    ; does not declare, for the repos minted from it; see [carrier] in the canon
-    ; gates table. A minted repo doing the same is still drift.
-    :role "spine"
+    ; Role in the estate pipeline: standards (canon) -> rsr-template-repo (spine)
+    ; -> THIS (minted repo). A minted repo carries only the modules it declares;
+    ; see [carrier] in the canon gates table (spine-only exemption).
+    :role "minted-repo"
     ; Effective capability set (direct declaration; no preset shorthand used).
+    ; The Zig FFI and Idris2 ABI scaffolding (src/interface/) is retained as the
+    ; estate-standard seam foundation; the application itself is a browser UI
+    ; (www/public/ today, affinescript/ for the rewrite).
     :capabilities (
       ; src/interface/ffi/build.zig + Zig FFI layer
       "zig"
@@ -1124,6 +1126,10 @@
       "benchmarks"
       ; full AUDIT/AFFIRMATION/GOVERNANCE/MAINTAINERS trio
       "governance-tier"
+      ; browser UI: www/public/ (current) and affinescript/ (rewrite)
+      "web-ui"
+      ; AffineScript rewrite: affinescript/ (see affinescript/README.adoc)
+      "affinescript"
       )
     (layout
       ; The ABI package sits beside its sources, not at the repo root.
@@ -1131,11 +1137,10 @@
   (notes
     ; Capabilities intentionally NOT declared (no corresponding code in tree):
     ;   rust           — no *.rs / Cargo.toml (the FFI/ABI layer is Zig + Idris2)
-    ;   affinescript   — no *.affine
     ;   mobile         — no Tauri/Dioxus app
-    ;   web-ui         — no browser UI
     ;   api-service    — not a network daemon
-    ;   published-package — a scaffold template, not itself a registry artifact
+    ;   published-package — ships as static files (www/public/, Pages), not a
+    ;                    registry artifact
     ;   container      — no container recipe: build/container/Containerfile was
     ;                    removed on 2026-10-30 as unpinned and non-building
     ;                    (build/just/container.just). .devcontainer/Containerfile

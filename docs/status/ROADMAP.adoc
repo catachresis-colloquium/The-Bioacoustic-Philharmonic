@@ -29,9 +29,9 @@ placeholders filled; placeholder gate green).
 
 === v0.2.0 — AffineScript rewrite (planned)
 
-* [ ] Create the root-level `affinescript/` directory (the `affinescript-app`
-  preset: `affinescript` + `web-ui` capabilities)
-* [ ] Declare the `affinescript` and `web-ui` capabilities in the deed's
+* [x] Create the root-level `affinescript/` directory (the `affinescript-app`
+  preset: `affinescript` + `web-ui` capabilities) — scaffold in place
+* [x] Declare the `affinescript` and `web-ui` capabilities in the deed's
   `(rsr-profile)` clause
 * [ ] Port the studio edition to AffineScript, tracing from the HTML original
   in `www/public/`

@@ -1,0 +1,173 @@
+// SPDX-License-Identifier: MPL-2.0
+// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell <j.d.a.jewell@open.ac.uk>
+//
+// Philharmonic — the AffineScript rewrite of the Bioacoustic Philharmonic
+// studio edition, as a TEA (The Elm Architecture) program.
+//
+// This is the state machine: the conductor's model, the messages it reacts
+// to, and the view. The audio engine (Web Audio biquad chain), Web MIDI and
+// the microphone/sampler are host functions supplied by ../host/host.mjs;
+// this file owns only the state and its transitions.
+//
+// The HTML original (www/public/the_bioacoustic_philharmonic_studio_edition.html)
+// is the reference this traces from: nine animal chairs, a 10-band EQ, a
+// 16-step sequencer, baton dynamics, and WAV/MIDI/PNG export.
+
+module Philharmonic;
+
+use prelude::*;
+use Tea::{Html, Attr, Cmd, Sub, Event, run, text, node, create, patch, div, span, button, input, ul, li, h1, p,
+          class, id, value, key, attr, lazy, on_click, on_input, on_enter, on_check, none, send,
+          every, no_sub, tea_map, tea_filter, run_cmd, tea_defer};
+
+// ── Domain types ────────────────────────────────────────────────────────────
+
+// One orchestra chair: an animal musician, its orchestral role, the acoustic
+// niche it occupies, and the MIDI channel it is routed on.
+pub struct Chair { name: String, role: String, niche: String, channel: Int, cued: Bool, soloed: Bool }
+
+// One graphic-EQ band: a centre frequency, its niche label, and a gain in dB.
+pub struct EqBand { freq: Int, label: String, niche: String, gain: Float }
+
+// The conductor's state.
+pub struct Model {
+  chairs: [Chair],
+  eq: [EqBand],
+  bpm: Int,
+  playing: Bool,
+  step: Int,
+  dynamics: Float,
+  master: Float,
+  bat_detector: Bool
+}
+
+// ── Messages ────────────────────────────────────────────────────────────────
+
+pub enum Msg {
+  CueChair(Int),
+  SoloChair(Int),
+  Tutti,
+  CutOff,
+  SetBpm(Int),
+  TogglePlay,
+  SetDynamics(Float),
+  SetMaster(Float),
+  EqGain(Int, Float),
+  ToggleBatDetector,
+  Tick(Float)
+}
+
+// ── Init ────────────────────────────────────────────────────────────────────
+
+pub fn init() -> (Model, Cmd<Msg>) =
+  (Model #{
+     chairs: [
+       Chair #{ name: "Nightingale", role: "Concertmaster (First Violin)", niche: "2 kHz", channel: 1, cued: false, soloed: false },
+       Chair #{ name: "Alston", role: "Piccolo", niche: "4 kHz", channel: 2, cued: false, soloed: false },
+       Chair #{ name: "Gibbon", role: "French Horn", niche: "500 Hz", channel: 3, cued: false, soloed: false },
+       Chair #{ name: "New Guinea Singing Dog", role: "Slide Trombone / Theremin", niche: "1 kHz", channel: 4, cued: false, soloed: false },
+       Chair #{ name: "Greater Sac-Winged Bat", role: "E-flat Clarinet", niche: "16 kHz", channel: 5, cued: false, soloed: false },
+       Chair #{ name: "Plainfin Midshipman", role: "Contrabassoon / Bass Drone", niche: "125 Hz", channel: 6, cued: false, soloed: false },
+       Chair #{ name: "Humpback Whale", role: "Pipe Organ / Contrabass", niche: "31 Hz", channel: 7, cued: false, soloed: false },
+       Chair #{ name: "Tungara Frog", role: "Timpani & Woodblocks", niche: "250 Hz", channel: 8, cued: false, soloed: false },
+       Chair #{ name: "Field Cricket", role: "Percussion / Metronome", niche: "4 kHz", channel: 9, cued: false, soloed: false }
+     ],
+     eq: [
+       EqBand #{ freq: 31, label: "31 Hz", niche: "Whale Sub", gain: 0.0 },
+       EqBand #{ freq: 62, label: "62 Hz", niche: "Whale Fund.", gain: 0.0 },
+       EqBand #{ freq: 125, label: "125 Hz", niche: "Midshipman", gain: 0.0 },
+       EqBand #{ freq: 250, label: "250 Hz", niche: "Warmth", gain: 0.0 },
+       EqBand #{ freq: 500, label: "500 Hz", niche: "Frog / Gibbon", gain: 0.0 },
+       EqBand #{ freq: 1000, label: "1 kHz", niche: "Singing Dog", gain: 0.0 },
+       EqBand #{ freq: 2000, label: "2 kHz", niche: "Nightingale", gain: 0.0 },
+       EqBand #{ freq: 4000, label: "4 kHz", niche: "Mouse / Cricket", gain: 0.0 },
+       EqBand #{ freq: 8000, label: "8 kHz", niche: "Air / Shimmer", gain: 0.0 },
+       EqBand #{ freq: 16000, label: "16 kHz", niche: "Bat Ultra.", gain: 0.0 }
+     ],
+     bpm: 120,
+     playing: false,
+     step: 0,
+     dynamics: 0.8,
+     master: 0.8,
+     bat_detector: false
+   },
+   send(Msg::Tutti));
+
+// ── Update ──────────────────────────────────────────────────────────────────
+
+fn with_chairs(m: Model, chairs: [Chair]) -> Model =
+  Model #{ chairs: chairs, eq: m.eq, bpm: m.bpm, playing: m.playing, step: m.step,
+           dynamics: m.dynamics, master: m.master, bat_detector: m.bat_detector };
+
+fn cued_chair(c: Chair, target: Int) -> Chair =
+  if c.channel == target { Chair #{ name: c.name, role: c.role, niche: c.niche, channel: c.channel, cued: !c.cued, soloed: c.soloed } } else { c };
+
+fn soloed_chair(c: Chair, target: Int) -> Chair =
+  if c.channel == target { Chair #{ name: c.name, role: c.role, niche: c.niche, channel: c.channel, cued: c.cued, soloed: !c.soloed } } else { c };
+
+fn all_cued(c: Chair) -> Chair =
+  Chair #{ name: c.name, role: c.role, niche: c.niche, channel: c.channel, cued: true, soloed: c.soloed };
+
+fn none_cued(c: Chair) -> Chair =
+  Chair #{ name: c.name, role: c.role, niche: c.niche, channel: c.channel, cued: false, soloed: c.soloed };
+
+pub fn update(msg: Msg, m: Model) -> (Model, Cmd<Msg>) {
+  match msg {
+    Msg::CueChair(target) =>
+      (with_chairs(m, tea_map(m.chairs, fn(c) => cued_chair(c, target))), none()),
+    Msg::SoloChair(target) =>
+      (with_chairs(m, tea_map(m.chairs, fn(c) => soloed_chair(c, target))), none()),
+    Msg::Tutti =>
+      (with_chairs(m, tea_map(m.chairs, all_cued)), none()),
+    Msg::CutOff =>
+      (with_chairs(m, tea_map(m.chairs, none_cued)), none()),
+    Msg::SetBpm(b) =>
+      (Model #{ chairs: m.chairs, eq: m.eq, bpm: b, playing: m.playing, step: m.step,
+               dynamics: m.dynamics, master: m.master, bat_detector: m.bat_detector }, none()),
+    Msg::TogglePlay =>
+      (Model #{ chairs: m.chairs, eq: m.eq, bpm: m.bpm, playing: !m.playing, step: m.step,
+               dynamics: m.dynamics, master: m.master, bat_detector: m.bat_detector }, none()),
+    Msg::SetDynamics(d) =>
+      (Model #{ chairs: m.chairs, eq: m.eq, bpm: m.bpm, playing: m.playing, step: m.step,
+               dynamics: d, master: m.master, bat_detector: m.bat_detector }, none()),
+    Msg::SetMaster(v) =>
+      (Model #{ chairs: m.chairs, eq: m.eq, bpm: m.bpm, playing: m.playing, step: m.step,
+               dynamics: m.dynamics, master: v, bat_detector: m.bat_detector }, none()),
+    Msg::EqGain(_, _) =>
+      // EQ gains are applied to the host biquad chain; the model records the
+      // intent here once the host surface is declared.
+      (m, none()),
+    Msg::ToggleBatDetector =>
+      (Model #{ chairs: m.chairs, eq: m.eq, bpm: m.bpm, playing: m.playing, step: m.step,
+               dynamics: m.dynamics, master: m.master, bat_detector: !m.bat_detector }, none()),
+    Msg::Tick(_) =>
+      (Model #{ chairs: m.chairs, eq: m.eq, bpm: m.bpm, playing: m.playing, step: m.step + 1,
+               dynamics: m.dynamics, master: m.master, bat_detector: m.bat_detector }, none())
+  }
+}
+
+// ── View ────────────────────────────────────────────────────────────────────
+
+fn view_chair(c: Chair) -> Html<Msg> =
+  li([key(int_to_string(c.channel)), on_click(Msg::CueChair(c.channel))],
+     [text(c.name ++ " \u2014 " ++ c.role ++ " (" ++ c.niche ++ ")")]);
+
+pub fn view(m: Model) -> Html<Msg> =
+  div([id("philharmonic")], [
+    h1([], [text("The Bioacoustic Philharmonic")]),
+    p([id("transport")], [
+      button([id("play"), on_click(Msg::TogglePlay)],
+             [text(if m.playing { "Stop" } else { "Play" })]),
+      text(" " ++ int_to_string(m.bpm) ++ " BPM, step " ++ int_to_string(m.step))
+    ]),
+    button([id("tutti"), on_click(Msg::Tutti)], [text("Tutti (All In)")]),
+    button([id("cutoff"), on_click(Msg::CutOff)], [text("Cut-Off (All Quiet)")]),
+    ul([id("chairs")], tea_map(m.chairs, view_chair))
+  ]);
+
+// ── Subscriptions & main ────────────────────────────────────────────────────
+
+pub fn subscriptions(m: Model) -> Sub<Msg> =
+  if m.playing { every(500, fn(t) => Msg::Tick(t)) } else { no_sub() };
+
+pub fn main() -> Unit = run("#root", init(), update, view, subscriptions);
