@@ -1,0 +1,352 @@
+// SPDX-License-Identifier: MPL-2.0
+// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell <j.d.a.jewell@open.ac.uk>
+//
+// Philharmonic — the AffineScript rewrite of the Bioacoustic Philharmonic
+// studio edition, as a TEA (The Elm Architecture) program.
+//
+// This is the state machine: the conductor's model, the messages it reacts to,
+// and the view. The audio engine (the Web Audio biquad chain), the sequencer
+// clock, Web MIDI and the microphone/sampler are host functions declared in
+// `src/Host.affine` and supplied by `host/host.mjs`. This file owns the state
+// and its transitions, plus the one function that performs an effect.
+//
+// The HTML original (www/public/the_bioacoustic_philharmonic_studio_edition.html)
+// is the reference this traces from. The mapping from each of its features to
+// the code below is ../PORT-MAP.adoc.
+//
+// DESIGN NOTES, because they are choices and not accidents:
+//
+//   * Everything that crosses the host boundary is an Int. Gain, level and
+//     velocity are integers (millibels, thousandths, 1..127), never Float, so
+//     no numeric conversion is needed at the boundary and the model holds what
+//     the boundary takes (Host.affine, rule 1).
+//   * Messages carry the values the effect needs (a chair's frequency, a band's
+//     new gain) instead of the effect looking them up in the model. `perform`
+//     then needs no list search, and a stale lookup cannot sound the wrong
+//     chair.
+//   * Records carry their own index, so "the third band" is never computed by
+//     position.
+//
+// UNBUILT. Nothing here has been through the compiler: the AffineScript
+// toolchain (OCaml >= 4.14 + opam + dune) is not installable in the environment
+// that wrote it. The stdlib surface used is deliberately narrow — `tea_map`,
+// `int_to_string`, `every`, `no_sub` from affinescript-tea and `prelude` — so
+// that the first real build has as little invented vocabulary to reconcile as
+// possible.
+
+module Philharmonic;
+
+use prelude::*;
+use Tea::{Html, Attr, Cmd, Sub, Event, run, text, node, create, patch, div, span, button, input, ul, li, h1, p,
+          class, id, value, key, attr, lazy, on_click, on_input, on_enter, on_check, none, send,
+          every, no_sub, tea_map, tea_filter, run_cmd, tea_defer};
+use Host;
+
+// ── Domain types ────────────────────────────────────────────────────────────
+
+// One orchestra chair: an animal musician, its orchestral role, the frequency
+// it sounds at, and the channel it is routed on (1..9, MIDI-shaped so the
+// podium and the MIDI bridge speak the same numbers twice).
+pub struct Chair { name: String, role: String, niche: String, freq: Int, channel: Int, cued: Bool, soloed: Bool }
+
+// One graphic-EQ band: its position in the chain, centre frequency, niche
+// label, and gain in millibels (+/-18000 = +/-18 dB, the HTML edition's range).
+pub struct EqBand { index: Int, freq: Int, label: String, niche: String, gain_milli: Int }
+
+// The conductor's state.
+pub struct Model {
+  chairs: [Chair],
+  eq: [EqBand],
+  bpm: Int,
+  playing: Bool,
+  step: Int,
+  dynamics: Int,        // baton velocity, MIDI 1..127
+  master_milli: Int,    // 0..1000
+  bat_detector: Bool,
+  midi_connected: Bool,
+  sampler_armed: Bool
+}
+
+// ── Messages ────────────────────────────────────────────────────────────────
+
+pub enum Msg {
+  // The podium (tab 1)
+  CueChair(Int, Int),      // channel, freq_hz
+  SoloChair(Int, Bool),    // channel, soloed-after
+  Tutti,
+  CutOff,
+  SetBpm(Int),
+  TogglePlay,
+  SetDynamics(Int),
+  Tick(Int),               // the step the host says is playing
+  // The 10-band EQ (tab 2)
+  EqGain(Int, Int),        // band index, gain in millibels
+  SetMaster(Int),          // 0..1000
+  // The bio-sampler and preamp (tab 3)
+  SamplerArm,
+  SamplerCapture,
+  SamplerPlay,
+  // Pro I/O (tab 4)
+  ToggleBatDetector,
+  MidiConnect,
+  ExportWav,
+  ExportMidi,
+  ExportPng
+}
+
+// ── Init ────────────────────────────────────────────────────────────────────
+
+pub fn init() -> (Model, Cmd<Msg>) =
+  (Model #{
+     chairs: [
+       Chair #{ name: "Nightingale", role: "Concertmaster (First Violin)", niche: "2 kHz", freq: 2000, channel: 1, cued: false, soloed: false },
+       Chair #{ name: "Alston", role: "Piccolo", niche: "4 kHz", freq: 4000, channel: 2, cued: false, soloed: false },
+       Chair #{ name: "Gibbon", role: "French Horn", niche: "500 Hz", freq: 500, channel: 3, cued: false, soloed: false },
+       Chair #{ name: "New Guinea Singing Dog", role: "Slide Trombone / Theremin", niche: "1 kHz", freq: 1000, channel: 4, cued: false, soloed: false },
+       Chair #{ name: "Greater Sac-Winged Bat", role: "E-flat Clarinet", niche: "16 kHz", freq: 16000, channel: 5, cued: false, soloed: false },
+       Chair #{ name: "Plainfin Midshipman", role: "Contrabassoon / Bass Drone", niche: "125 Hz", freq: 125, channel: 6, cued: false, soloed: false },
+       Chair #{ name: "Humpback Whale", role: "Pipe Organ / Contrabass", niche: "31 Hz", freq: 31, channel: 7, cued: false, soloed: false },
+       Chair #{ name: "Tungara Frog", role: "Timpani & Woodblocks", niche: "250 Hz", freq: 250, channel: 8, cued: false, soloed: false },
+       Chair #{ name: "Field Cricket", role: "Percussion / Metronome", niche: "4 kHz", freq: 4000, channel: 9, cued: false, soloed: false }
+     ],
+     eq: [
+       EqBand #{ index: 0, freq: 31, label: "31 Hz", niche: "Whale Sub", gain_milli: 0 },
+       EqBand #{ index: 1, freq: 62, label: "62 Hz", niche: "Whale Fund.", gain_milli: 0 },
+       EqBand #{ index: 2, freq: 125, label: "125 Hz", niche: "Midshipman", gain_milli: 0 },
+       EqBand #{ index: 3, freq: 250, label: "250 Hz", niche: "Warmth", gain_milli: 0 },
+       EqBand #{ index: 4, freq: 500, label: "500 Hz", niche: "Frog / Gibbon", gain_milli: 0 },
+       EqBand #{ index: 5, freq: 1000, label: "1 kHz", niche: "Singing Dog", gain_milli: 0 },
+       EqBand #{ index: 6, freq: 2000, label: "2 kHz", niche: "Nightingale", gain_milli: 0 },
+       EqBand #{ index: 7, freq: 4000, label: "4 kHz", niche: "Mouse / Cricket", gain_milli: 0 },
+       EqBand #{ index: 8, freq: 8000, label: "8 kHz", niche: "Air / Shimmer", gain_milli: 0 },
+       EqBand #{ index: 9, freq: 16000, label: "16 kHz", niche: "Bat Ultra.", gain_milli: 0 }
+     ],
+     bpm: 120,
+     playing: false,
+     step: 0,
+     dynamics: 100,
+     master_milli: 800,
+     bat_detector: false,
+     midi_connected: false,
+     sampler_armed: false
+   },
+   // The orchestra is quiet until the conductor cued it; Tutti is the opening.
+   send(Msg::Tutti));
+
+// ── Update ──────────────────────────────────────────────────────────────────
+// Pure: nothing here touches the host. `update` records what the conductor did
+// and returns the model; `perform` below is the only function that calls out.
+// Each branch rebuilds the record in full because a partial update would need
+// record-spread syntax the language does not document yet.
+
+fn cued(c: Chair, channel: Int) -> Chair =
+  if c.channel == channel {
+    Chair #{ name: c.name, role: c.role, niche: c.niche, freq: c.freq, channel: c.channel,
+             cued: !c.cued, soloed: c.soloed }
+  } else { c };
+
+fn soloed(c: Chair, channel: Int, state: Bool) -> Chair =
+  if c.channel == channel {
+    Chair #{ name: c.name, role: c.role, niche: c.niche, freq: c.freq, channel: c.channel,
+             cued: c.cued, soloed: state }
+  } else { c };
+
+fn cued_all(c: Chair) -> Chair =
+  Chair #{ name: c.name, role: c.role, niche: c.niche, freq: c.freq, channel: c.channel,
+           cued: true, soloed: c.soloed };
+
+fn cued_none(c: Chair) -> Chair =
+  Chair #{ name: c.name, role: c.role, niche: c.niche, freq: c.freq, channel: c.channel,
+           cued: false, soloed: c.soloed };
+
+fn gain(b: EqBand, index: Int, db: Int) -> EqBand =
+  if b.index == index {
+    EqBand #{ index: b.index, freq: b.freq, label: b.label, niche: b.niche, gain_milli: db }
+  } else { b };
+
+pub fn update(msg: Msg, m: Model) -> (Model, Cmd<Msg>) {
+  match msg {
+    Msg::CueChair(channel, _freq) =>
+      (Model #{ chairs: tea_map(m.chairs, fn(c) => cued(c, channel)), eq: m.eq, bpm: m.bpm,
+                playing: m.playing, step: m.step, dynamics: m.dynamics,
+                master_milli: m.master_milli, bat_detector: m.bat_detector,
+                midi_connected: m.midi_connected, sampler_armed: m.sampler_armed }, none()),
+    Msg::SoloChair(channel, state) =>
+      (Model #{ chairs: tea_map(m.chairs, fn(c) => soloed(c, channel, state)), eq: m.eq,
+                bpm: m.bpm, playing: m.playing, step: m.step, dynamics: m.dynamics,
+                master_milli: m.master_milli, bat_detector: m.bat_detector,
+                midi_connected: m.midi_connected, sampler_armed: m.sampler_armed }, none()),
+    Msg::Tutti =>
+      (Model #{ chairs: tea_map(m.chairs, cued_all), eq: m.eq, bpm: m.bpm, playing: m.playing,
+                step: m.step, dynamics: m.dynamics, master_milli: m.master_milli,
+                bat_detector: m.bat_detector, midi_connected: m.midi_connected,
+                sampler_armed: m.sampler_armed }, none()),
+    Msg::CutOff =>
+      (Model #{ chairs: tea_map(m.chairs, cued_none), eq: m.eq, bpm: m.bpm, playing: m.playing,
+                step: m.step, dynamics: m.dynamics, master_milli: m.master_milli,
+                bat_detector: m.bat_detector, midi_connected: m.midi_connected,
+                sampler_armed: m.sampler_armed }, none()),
+    Msg::SetBpm(b) =>
+      (Model #{ chairs: m.chairs, eq: m.eq,
+                bpm: if b < 30 then 30 else if b > 300 then 300 else b,
+                playing: m.playing, step: m.step, dynamics: m.dynamics,
+                master_milli: m.master_milli, bat_detector: m.bat_detector,
+                midi_connected: m.midi_connected, sampler_armed: m.sampler_armed }, none()),
+    Msg::TogglePlay =>
+      (Model #{ chairs: m.chairs, eq: m.eq, bpm: m.bpm, playing: !m.playing,
+                step: if m.playing then m.step else 0, dynamics: m.dynamics,
+                master_milli: m.master_milli, bat_detector: m.bat_detector,
+                midi_connected: m.midi_connected, sampler_armed: m.sampler_armed }, none()),
+    Msg::SetDynamics(d) =>
+      (Model #{ chairs: m.chairs, eq: m.eq, bpm: m.bpm, playing: m.playing, step: m.step,
+                dynamics: if d < 1 then 1 else if d > 127 then 127 else d,
+                master_milli: m.master_milli, bat_detector: m.bat_detector,
+                midi_connected: m.midi_connected, sampler_armed: m.sampler_armed }, none()),
+    Msg::SetMaster(level) =>
+      (Model #{ chairs: m.chairs, eq: m.eq, bpm: m.bpm, playing: m.playing, step: m.step,
+                dynamics: m.dynamics,
+                master_milli: if level < 0 then 0 else if level > 1000 then 1000 else level,
+                bat_detector: m.bat_detector, midi_connected: m.midi_connected,
+                sampler_armed: m.sampler_armed }, none()),
+    Msg::EqGain(index, db) =>
+      (Model #{ chairs: m.chairs,
+                eq: tea_map(m.eq, fn(b) => gain(b, index, if db < -18000 then -18000 else if db > 18000 then 18000 else db)),
+                bpm: m.bpm, playing: m.playing, step: m.step, dynamics: m.dynamics,
+                master_milli: m.master_milli, bat_detector: m.bat_detector,
+                midi_connected: m.midi_connected, sampler_armed: m.sampler_armed }, none()),
+    Msg::ToggleBatDetector =>
+      (Model #{ chairs: m.chairs, eq: m.eq, bpm: m.bpm, playing: m.playing, step: m.step,
+                dynamics: m.dynamics, master_milli: m.master_milli,
+                bat_detector: !m.bat_detector, midi_connected: m.midi_connected,
+                sampler_armed: m.sampler_armed }, none()),
+    Msg::SamplerArm =>
+      (Model #{ chairs: m.chairs, eq: m.eq, bpm: m.bpm, playing: m.playing, step: m.step,
+                dynamics: m.dynamics, master_milli: m.master_milli, bat_detector: m.bat_detector,
+                midi_connected: m.midi_connected, sampler_armed: !m.sampler_armed }, none()),
+    Msg::MidiConnect =>
+      (Model #{ chairs: m.chairs, eq: m.eq, bpm: m.bpm, playing: m.playing, step: m.step,
+                dynamics: m.dynamics, master_milli: m.master_milli, bat_detector: m.bat_detector,
+                midi_connected: true, sampler_armed: m.sampler_armed }, none()),
+    Msg::Tick(step) =>
+      // The host reports which step played; the model only records it. Timing
+      // never lives here: a WASM guest cannot see a wall clock.
+      (Model #{ chairs: m.chairs, eq: m.eq, bpm: m.bpm, playing: m.playing,
+                step: if step < 0 then m.step else if step > 15 then m.step else step,
+                dynamics: m.dynamics, master_milli: m.master_milli, bat_detector: m.bat_detector,
+                midi_connected: m.midi_connected, sampler_armed: m.sampler_armed }, none()),
+    // Messages that change nothing here: their whole effect is a host call,
+    // performed by `perform`. They round-trip so the view dispatches them
+    // without a special case.
+    Msg::SamplerCapture => (m, none()),
+    Msg::SamplerPlay => (m, none()),
+    Msg::ExportWav => (m, none()),
+    Msg::ExportMidi => (m, none()),
+    Msg::ExportPng => (m, none())
+  }
+}
+
+// ── Effects ─────────────────────────────────────────────────────────────────
+// The one place a host function is called. Returns a `Host::BH_*` status:
+// 0 = done, negative = the host refused (see Host.affine's vocabulary). A
+// refusal does not surprise the model: the UI already shows the requested
+// state, and the status is what a "mic denied" banner would be built from.
+
+pub fn perform(msg: Msg, m: Model) -> Int =
+  match msg {
+    Msg::CueChair(channel, freq) =>
+      Host::audio_note_on(channel, freq, m.dynamics),
+    Msg::SoloChair(channel, state) =>
+      Host::audio_set_mute(channel, if state then 0 else 1),
+    Msg::Tutti =>
+      Host::audio_start(),
+    Msg::CutOff =>
+      Host::audio_stop(),
+    Msg::SetBpm(b) =>
+      Host::seq_start(b, 16),
+    Msg::TogglePlay =>
+      if m.playing then { Host::audio_start(); Host::seq_start(m.bpm, 16) } else { Host::seq_stop() },
+    Msg::SetMaster(_) =>
+      Host::audio_set_master(m.master_milli),
+    Msg::EqGain(index, db) =>
+      Host::audio_set_eq_gain(index, db),
+    Msg::ToggleBatDetector =>
+      Host::bat_detector(if m.bat_detector then 1 else 0),
+    Msg::SamplerArm =>
+      if m.sampler_armed then Host::sampler_arm() else Host::sampler_disarm(),
+    Msg::SamplerCapture =>
+      Host::sampler_capture(4000),
+    Msg::SamplerPlay =>
+      Host::sampler_play(m.dynamics),
+    Msg::MidiConnect =>
+      Host::midi_request_access(),
+    Msg::ExportWav =>
+      Host::export_wav(),
+    Msg::ExportMidi =>
+      Host::export_midi(),
+    Msg::ExportPng =>
+      Host::export_png(),
+    // Pure messages: no effect to perform.
+    Msg::SetDynamics(_) => 0,
+    Msg::Tick(_) => 0
+  }
+
+// ── View ────────────────────────────────────────────────────────────────────
+
+fn view_chair(c: Chair) -> Html<Msg> =
+  li([key(int_to_string(c.channel)), on_click(Msg::CueChair(c.channel, c.freq))],
+     [text(c.name ++ " — " ++ c.role ++ " (" ++ c.niche ++ ")")]);
+
+fn view_band(b: EqBand) -> Html<Msg> =
+  li([key(int_to_string(b.index))], [
+    span([class("band-label")], [text(b.label ++ " " ++ b.niche)]),
+    button([on_click(Msg::EqGain(b.index, b.gain_milli - 1000))], [text("-1 dB")]),
+    text(int_to_string(b.gain_milli / 1000) ++ " dB"),
+    button([on_click(Msg::EqGain(b.index, b.gain_milli + 1000))], [text("+1 dB")])
+  ]);
+
+pub fn view(m: Model) -> Html<Msg> =
+  div([id("philharmonic")], [
+    h1([], [text("The Bioacoustic Philharmonic")]),
+    p([class("tabs")], [span([class("tab")], [text("The Podium")]),
+                        span([class("tab")], [text("10-Band Graphic EQ")]),
+                        span([class("tab")], [text("Bio-Sampler & Preamp")]),
+                        span([class("tab")], [text("Pro I/O")])]),
+    div([id("podium")], [
+      button([id("play"), on_click(Msg::TogglePlay)],
+             [text(if m.playing { "Stop" } else { "Play" })]),
+      text(" " ++ int_to_string(m.bpm) ++ " BPM, step " ++ int_to_string(m.step)),
+      button([id("tutti"), on_click(Msg::Tutti)], [text("Tutti (All In)")]),
+      button([id("cutoff"), on_click(Msg::CutOff)], [text("Cut-Off (All Quiet)")]),
+      ul([id("chairs")], tea_map(m.chairs, view_chair))
+    ]),
+    div([id("eq")], [
+      text("Master " ++ int_to_string(m.master_milli / 10) ++ "%"),
+      ul([class("bands")], tea_map(m.eq, view_band))
+    ]),
+    div([id("sampler")], [
+      button([id("arm"), on_click(Msg::SamplerArm)],
+             [text(if m.sampler_armed { "Disarm Mic" } else { "Arm Mic" })]),
+      button([id("capture"), on_click(Msg::SamplerCapture)], [text("Capture")]),
+      button([id("play-sample"), on_click(Msg::SamplerPlay)], [text("Play Sample")])
+    ]),
+    div([id("pro-io")], [
+      button([id("midi"), on_click(Msg::MidiConnect)],
+             [text(if m.midi_connected { "MIDI Connected" } else { "Connect MIDI" })]),
+      button([id("bat"), on_click(Msg::ToggleBatDetector)],
+             [text(if m.bat_detector { "Bat Detector On" } else { "Bat Detector Off" })]),
+      button([id("export-wav"), on_click(Msg::ExportWav)], [text("Export WAV")]),
+      button([id("export-midi"), on_click(Msg::ExportMidi)], [text("Export MIDI")]),
+      button([id("export-png"), on_click(Msg::ExportPng)], [text("Export PNG")])
+    ])
+  ]);
+
+// ── Subscriptions & main ────────────────────────────────────────────────────
+
+// While the orchestra plays, the guest asks the host which step starts next;
+// the host owns the clock. Otherwise there is nothing to hear.
+pub fn subscriptions(m: Model) -> Sub<Msg> =
+  if m.playing {
+    every(15, fn(_t) => Msg::Tick(Host::seq_next_step()))
+  } else { no_sub() };
+
+pub fn main() -> Unit = run("#root", init(), update, view, subscriptions);

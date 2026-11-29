@@ -22,11 +22,11 @@ import? "build/contractile.just"
 mod provision 'build/just/provision.just'
 
 # Project metadata — customize these
-project := "rsr-template-repo"
-OWNER := "hyperpolymath"
-REPO := "rsr-template-repo"
+project := "the-bioacoustic-philharmonic"
+OWNER := "catachresis-colloquium"
+REPO := "the-bioacoustic-philharmonic"
 version := "0.1.0"
-tier := "infrastructure"  # 1 | 2 | infrastructure
+tier := "2"  # 1 | 2 | infrastructure
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # DEFAULT & HELP
@@ -51,7 +51,7 @@ help recipe="":
 
 # Show this project's info
 info:
-    @echo "Project: {{project}}"
+    @echo "Project: the_bioacoustic_philharmonic"
     @echo "Version: {{version}}"
     @echo "RSR Tier: {{tier}}"
     @echo "Recipes: $(just --summary | wc -w)"
@@ -307,7 +307,7 @@ run-verbose: run
 
 # Install to user path
 install: build-release
-    @echo "Installing {{project}}..."
+    @echo "Installing the_bioacoustic_philharmonic..."
     # TODO: Replace with your install command
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -403,7 +403,7 @@ cookbook:
     #!/usr/bin/env bash
     mkdir -p docs
     OUTPUT="docs/just-cookbook.adoc"
-    echo "= {{project}} Justfile Cookbook" > "$OUTPUT"
+    echo "= the_bioacoustic_philharmonic Justfile Cookbook" > "$OUTPUT"
     echo ":toc: left" >> "$OUTPUT"
     echo ":toclevels: 3" >> "$OUTPUT"
     echo "" >> "$OUTPUT"
@@ -429,10 +429,10 @@ cookbook:
 man:
     #!/usr/bin/env bash
     mkdir -p docs/man
-    cat > docs/man/{{project}}.1 << EOF
-    .TH {{project}} 1 "$(date +%Y-%m-%d)" "{{version}}" "{{project}} Manual"
+    cat > docs/man/the_bioacoustic_philharmonic.1 << EOF
+    .TH the_bioacoustic_philharmonic 1 "$(date +%Y-%m-%d)" "{{version}}" "the_bioacoustic_philharmonic Manual"
     .SH NAME
-    {{project}} \- RSR-compliant project
+    the_bioacoustic_philharmonic \- RSR-compliant project
     .SH SYNOPSIS
     .B just
     [recipe] [args...]
@@ -441,7 +441,7 @@ man:
     .SH AUTHOR
     $(git config user.name 2>/dev/null || echo "Author") <$(git config user.email 2>/dev/null || echo "email")>
     EOF
-    echo "Generated: docs/man/{{project}}.1"
+    echo "Generated: docs/man/the_bioacoustic_philharmonic.1"
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # CI & AUTOMATION

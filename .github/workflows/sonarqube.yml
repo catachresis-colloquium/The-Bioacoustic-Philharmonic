@@ -3,7 +3,9 @@
 # SonarQube Cloud (SonarCloud) static analysis. Analysis scope + exclusions live
 # in sonar-project.properties. Requires the SONAR_TOKEN repository secret
 # (Settings -> Secrets and variables -> Actions) and a SonarCloud project:
-# https://sonarcloud.io/project/overview?id=hyperpolymath_rsr-template-repo
+# https://sonarcloud.io/project/overview?id=catachresis-colloquium_bioacoustic-orchestra
+# (the project key predates the repo rename to the-bioacoustic-philharmonic;
+#  the key is stable and is what automatic analysis reports against)
 # Mirrors the boj-server arrangement.
 #
 # WHY THE TOKEN GUARD (added 2026-07-28)
@@ -68,6 +70,6 @@ jobs:
 
       - name: SonarQube Scan
         if: steps.cfg.outputs.configured == 'true'
-        uses: SonarSource/sonarqube-scan-action@v8.5.0
+        uses: SonarSource/sonarqube-scan-action@v8.5.1
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
